@@ -1264,6 +1264,22 @@ details.isub li{padding:6px 10px;border-radius:10px;background:var(--teal-soft);
 .toast.act63 button{min-height:40px;border:1px solid rgba(255,255,255,.45);border-radius:10px;background:transparent;color:#fff;font:600 15px Heebo,Arial,sans-serif;padding:6px 10px;cursor:pointer}
 #place63{padding-bottom:14px}
 .f.qty63{margin-top:6px}
+/* סבב 64: טופס ניסיון דק, וחדרים */
+.roomsf{margin-bottom:14px}
+.k64 .row{margin:8px 0}
+.rooms64{display:flex;flex-direction:column;gap:8px}
+.room64{display:grid;grid-template-columns:minmax(0,1fr) 104px 44px;gap:8px;align-items:center}
+.room64 .btn{min-height:44px;padding:0;font-size:20px;line-height:1}
+.rooms64+.btn{margin-top:8px}
+.check[hidden]{display:none}
+@media (min-width:761px){.why64{display:grid;grid-template-columns:1fr 1fr}.why64 legend{grid-column:1/-1}}
+.thin64 h3{margin-top:0}
+.thin64 .sec64{margin:18px 0 8px;font-size:15px;font-weight:600}
+.k64{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.k64:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.roles64{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 12px}
+.roles64 button{min-height:36px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:4px 12px;font-size:14px;cursor:pointer}
+.roles64 button.on{border-color:#16a3b0;background:var(--teal-soft);font-weight:600}
 </style>
 </head>
 <body>
@@ -1450,7 +1466,7 @@ function busy(on, text) { $('busyText').textContent = text || 'השמירה מת
 /* כל קריאה לשרת: POST אחד ל-Apps Script עם text/plain (בקשה פשוטה, בלי preflight), בלי עוגיות.
    קריאות שרק קוראות נתונים מקבלות ניסיון חוזר אחד בשגיאת רשת. כתיבה לא נשלחת פעמיים. */
 /* מספר הגרסה של הדף. עולה בכל פריסה, יחד עם APP_VERSION ב-Code.gs. שרת חדש יותר מציג באנר רענון. */
-var APP_VERSION = 46;
+var APP_VERSION = 47;
 function versionCheck(v) {
   if (!v || Number(v) <= APP_VERSION || $('vbanner').innerHTML) return;
   $('vbanner').innerHTML = '<div class="vbanner" role="status">קיימת גרסה חדשה של המערכת. יש לרענן כדי להמשיך לעבוד עם הגרסה העדכנית. <button class="btn sm dark" data-a="hardReload">רענון</button></div>';
@@ -2781,7 +2797,7 @@ TAB_VIEWS.details = function (c) {
   if (!notes.length) h += '<div class="card soft muted">אין הערות.</div>';
   notes.forEach(function (n) {
     h += '<div class="card"><div class="line"><b>' + esc(n.note_date_text || 'ללא תאריך') + '</b>' + chip(n.data_quality) + '</div><div class="pre">' + esc(n.content) + '</div>' +
-      (n.check_note ? '<div class="meta">נדרשת בדיקה: ' + esc(n.check_note) + '</div>' : '') + '<div class="row end">' + editBtn('Notes', n.id) + '</div></div>';
+      (n.check_note ? '<div class="meta">נדרשת בדיקה: ' + esc(n.check_note) + '</div>' : '') + '<div class="row end">' + noteDelBtn(n) + editBtn('Notes', n.id) + '</div></div>';
   });
   return h + custManageHtml(c);
 };
@@ -2816,7 +2832,7 @@ TAB_VIEWS.sites = function (c) {
     var con = byId('Contacts', s.contact_id), assets = of('Assets', c.id).filter(function (a) { return a.site_id === s.id; });
     h += '<div class="card"><div class="line"><h3>' + esc(s.site_name) + '</h3>' + chip(s.status) + '</div>' +
       '<div class="meta">' + (s.street || s.city ? esc([s.street, s.city].filter(String).join(', ')) : '<em>כתובת לא צוינה</em>') + '</div>' +
-      (s.zip ? '<div class="meta">מיקוד: ' + esc(s.zip) + '</div>' : '') + (s.region ? '<div class="meta">אזור: <b>' + esc(s.region) + '</b></div>' : '') + (s.room_type ? '<div class="meta">סוג החדר: <b>' + esc(s.room_type) + '</b></div>' : '') +
+      (s.zip ? '<div class="meta">מיקוד: ' + esc(s.zip) + '</div>' : '') + (s.region ? '<div class="meta">אזור: <b>' + esc(s.region) + '</b></div>' : '') + (rooms64(s).length ? '<div class="meta">חדרים: <b>' + esc(rooms64(s).map(roomTxt64).join(' · ')) + '</b></div>' : s.room_type ? '<div class="meta">סוג החדר: <b>' + esc(s.room_type) + '</b></div>' : '') +
       (s.access_notes ? '<div class="meta pre">הוראות הגעה: ' + esc(s.access_notes) + '</div>' : '') +
       (con ? '<div class="meta" style="margin-top:6px">איש קשר: <b>' + esc(con.full_name) + '</b> ' + phoneBtns(con.phone, con.full_name) + '</div>' : '') +
       '<h3 style="margin-top:14px">מכשירים בסניף (' + assets.length + ')</h3>' + (assets.length ? assets.map(assetMini).join('') : '<div class="muted small">אין מכשירים בסניף הזה.</div>') +
@@ -2840,7 +2856,7 @@ TAB_VIEWS.assets = function (c) {
       '<div class="meta">' + (a.label_code ? '<button class="linkbtn" data-a="scanGo" data-v="' + esc(a.label_code) + '"><bdi class="ltr">' + esc(a.label_code) + '</bdi></button> · ' : '') + esc(a.id) + ' · ' + esc(siteLabel(byId('Sites', a.site_id))) + (a.location_in_site ? ' · ' + esc(a.location_in_site) : '') + '</div>' +
       dqLine(a) + kvHtml('Assets', a, keys) +
       '<div class="row end" style="margin-top:10px">' + editBtn('Assets', a.id) +
-      (canStockUi() && a.status !== 'הוסר' ? '<button class="btn sm" data-a="stkPullOpen" data-id="' + esc(a.id) + '">הוצאה למלאי</button>' : '') +
+      (canStockUi() && a.status !== 'הוסר' ? '<button class="btn sm" data-a="unitOut" data-id="' + esc(a.id) + '">החזרה או מחיקה</button>' : '') +
       (canEdit('Service') ? '<button class="btn sm" data-a="add" data-ent="Service" data-asset="' + esc(a.id) + '">טיפול חדש</button>' : '') + selfShipBtn(a) + '</div></div>';
   });
   return h + '</div>' + (allA > list.length ? '<button class="btn" data-a="assetsAll">הצגת כל ' + allA + ' המכשירים</button>' : '');
@@ -2906,7 +2922,7 @@ TAB_VIEWS.contacts = function (c) {
   var list = of('Contacts', c.id);
   if (!list.length) h += '<div class="card soft muted">אין אנשי קשר.</div>';
   list.forEach(function (k) {
-    h += '<div class="card"><div class="line"><h3 class="pre">' + esc(k.full_name) + '</h3><span class="row" style="gap:6px">' + (k.is_primary === 'כן' ? '<span class="chip g">ראשי</span>' : '') + '</span></div>' +
+    h += '<div class="card"><div class="line"><h3 class="pre">' + esc(k.full_name) + '</h3><span class="row" style="gap:6px">' + (k.is_primary === 'כן' ? '<span class="chip g">ראשי</span>' : '') + (k.install_aware === 'כן' ? '<span class="chip">יודע שיפנו להתקנה</span>' : '') + '</span></div>' +
       '<div class="meta pre">' + esc([k.title, k.role].filter(String).join(' · ')) + (k.site_id ? ' · ' + esc(siteLabel(byId('Sites', k.site_id))) : '') + '</div>' +
       (k.phone ? '<div style="margin-top:8px">' + phoneBtns(k.phone, k.full_name) + '</div>' : '') +
       (k.phone2 ? '<div style="margin-top:8px">' + phoneBtns(k.phone2, k.full_name) + '</div>' : '') +
@@ -3012,7 +3028,7 @@ var FORMS = {
   Customers: { main: ['display_name', 'status', 'owner', 'main_phone', 'main_email', 'next_action', 'next_action_date'],
     more: ['legal_name', 'company_number', 'customer_type', 'reg_street', 'reg_city', 'reg_zip', 'reg_country', 'data_quality', 'check_note', 'source_ref', 'notes'] },
   Sites: { main: ['site_name', 'street', 'city', 'region', 'zip', 'room_type', 'contact_id', 'access_notes'], more: ['country', 'status', 'notes'] },
-  Contacts: { main: ['full_name', 'role', 'phone', 'email', 'is_primary'], more: ['phone2', 'title', 'site_id', 'data_quality', 'check_note', 'source_ref'] },
+  Contacts: { main: ['full_name', 'role', 'phone', 'email', 'is_primary'], more: ['install_aware', 'phone2', 'title', 'site_id', 'data_quality', 'check_note', 'source_ref'] },
   Products: { main: ['name', 'model', 'item_type', 'product_group', 'list_monthly_price', 'list_purchase_price', 'service_interval_months', 'service_parts'], more: ['tracked_unit', 'description', 'data_quality', 'check_note', 'source_ref'] },
   Assets: { main: ['site_id', 'product_id', 'location_in_site', 'status', 'ownership_model', 'monthly_price', 'purchase_price', 'install_date', 'service_interval_months', 'service_mode', 'next_service_date'],
     more: ['serial_number', 'trial_start', 'trial_end', 'contract_start', 'contract_end', 'warranty_end', 'currency', 'price_includes_vat', 'model', 'data_quality', 'check_note', 'source_ref'] },
@@ -3852,7 +3868,7 @@ function wizCollect() {
       if (el.type === 'radio') { if (el.checked) a[k] = el.value; } else a[k] = el.value;
     } else if (el.dataset.c !== undefined) {
       var k2 = S.wiz.contacts[+el.dataset.c];
-      if (k2) k2[el.name] = el.value.trim();
+      if (k2) k2[el.name] = el.type === 'checkbox' ? (el.checked ? 'כן' : '') : el.value.trim();
     } else if (el.dataset.ln !== undefined) {
       /* רק השדה שהמשתמש שינה נשמר: מחיר בפועל או אחוז הנחה */
       var l = S.wiz.lines[el.dataset.ln] = S.wiz.lines[el.dataset.ln] || {};
@@ -6938,7 +6954,7 @@ function unitRow(a) {
     '<div class="meta">' + esc(siteLabel(s) || '') + (a.location_in_site ? ' · ' + esc(a.location_in_site) : '') + (a.serial_number ? ' · מספר יצרן <bdi class="ltr">' + esc(a.serial_number) + '</bdi>' : '') +
     (a.next_service_date ? ' · טיפול הבא ' + esc(fmtDate(a.next_service_date)) : '') + '</div>' + dqLine(a) +
     '<div class="row end" style="gap:6px">' + editBtn('Assets', a.id) + (canEdit('Service') ? '<button class="btn sm" data-a="add" data-ent="Service" data-asset="' + esc(a.id) + '">טיפול חדש</button>' : '') +
-    (canStockUi() && a.status !== 'הוסר' ? '<button class="btn sm" data-a="stkPullOpen" data-id="' + esc(a.id) + '">הוצאה למלאי</button>' : '') + selfShipBtn(a) + '</div></div>';
+    (canStockUi() && a.status !== 'הוסר' ? '<button class="btn sm" data-a="unitOut" data-id="' + esc(a.id) + '">החזרה או מחיקה</button>' : '') + selfShipBtn(a) + '</div></div>';
 }
 function groupCard(g, open) {
   var sites = countText(g.units, function (a) { return siteLabel(byId('Sites', a.site_id)); });
@@ -8397,22 +8413,65 @@ function drop63(ids, msg) {
 }
 ACT.unitUndo = function (el) { unhook63(); var ids = el.dataset.id.split(','); drop63(ids, ids.length > 1 ? 'ההוספה בוטלה.' : 'היחידה שנוספה הוסרה.'); };
 
-/* מינוס: איזו יחידה, ומה קרה לה */
-ACT.unitMinus = function (el) {
-  unhook63();
-  var g = group63(el.dataset.site, el.dataset.key).slice().reverse();
-  if (!g.length) return;
+/* מינוס, ו"החזרה או מחיקה" של יחידה: איזו יחידה, מה קרה לה ולאן היא עוברת (סבב 64) */
+var OUT_WHY = ['הניסיון לא המשיך', 'הלקוח עזב', 'המכשיר תקול', 'המכשיר סיים תפקיד', 'סיבה אחרת'];
+function outForm64(g) {
   var line = function (a) { return [a.location_in_site || 'מיקום לא צוין', a.status, a.label_code || 'ללא מדבקה', a.id].map(function (x) { return '<bdi' + (/^(EQP|AQ)-/.test(x) ? ' style="white-space:nowrap"' : '') + '>' + esc(x) + '</bdi>'; }).join(' · '); };
-  openModal('<h2>הסרת יחידה: ' + esc(g[0].product_name || 'מכשיר') + '</h2><form data-form="unitMinus" autocomplete="off">' +
-    '<fieldset class="pick63"><legend>' + (g.length > 1 ? 'איזו יחידה?' : 'היחידה') + '</legend>' + g.map(function (a, i) { return '<label><input type="radio" name="unit" value="' + esc(a.id) + '"' + (g.length === 1 ? ' checked' : '') + ' required><span>' + line(a) + '</span></label>'; }).join('') + '</fieldset>' +
-    '<fieldset class="pick63"><legend>מה קרה?</legend>' +
-    (canStockUi() ? '<label><input type="radio" name="how" value="stock" required><span><b>המכשיר חזר</b><br><span class="muted small">יוצא מהלקוח ונרשם במלאי.</span></span></label>' : '') +
-    '<label><input type="radio" name="how" value="mistake" required><span><b>נרשם בטעות</b><br><span class="muted small">היחידה יורדת מהלקוח ולא נכנסת למלאי.</span></span></label></fieldset>' +
-    '<div id="formErr"></div><div class="wiz-nav"><button class="btn primary big" type="submit">המשך</button><button class="btn big" type="button" data-a="close">ביטול</button></div></form>');
-};
+  var can = canStockUi(), rd = function (v, t, sub) { return '<label><input type="radio" name="why" value="' + esc(v) + '"' + (can ? '' : ' checked') + ' required><span>' + esc(t) + (sub ? '<br><span class="muted small">' + esc(sub) + '</span>' : '') + '</span></label>'; };
+  openModal('<h2>החזרה או מחיקה: ' + esc(g[0].product_name || 'מכשיר') + '</h2>' + (g.length === 1 ? '<p class="muted small" style="margin-top:-6px">' + line(g[0]) + '</p>' : '') + '<form data-form="unitOut" autocomplete="off">' +
+    (g.length > 1 ? '<fieldset class="pick63"><legend>איזו יחידה?</legend>' + g.map(function (a) { return '<label><input type="radio" name="unit" value="' + esc(a.id) + '" required><span>' + line(a) + '</span></label>'; }).join('') + '</fieldset>' : '<input type="hidden" name="unit" value="' + esc(g[0].id) + '">') +
+    '<fieldset class="pick63 why64"><legend>מה קרה?</legend>' + (can ? OUT_WHY.map(function (w) { return rd(w, w); }).join('') : '') + rd('mistake', 'נרשם בטעות: מחיקה', 'המכשיר יורד מהלקוח ולא נרשם במלאי.') + '</fieldset>' +
+    (can ? '<div id="outTo" hidden><label class="f"><span>לאן המכשיר עובר</span><select class="in" name="to"><option value="">בחירת מקום</option>' + stkLocOptions('', true) + '<option value="retire">יצא משימוש, לא חוזר למלאי</option></select></label>' +
+      '<label class="check"><input type="checkbox" name="faulty" value="1"><span>המכשיר תקול</span></label><label class="f"><span>הערה</span><input class="in" name="note" maxlength="300"></label></div>' : '') +
+    '<div id="formErr"></div><div class="wiz-nav"><button class="btn primary big" type="submit">אישור</button><button class="btn big" type="button" data-a="close">ביטול</button></div></form>');
+}
+function outOpen64(g) {
+  unhook63();
+  if (!g.length) return;
+  if (!canStockUi() || S.stk) return outForm64(g);
+  loadStock().then(function () { outForm64(g); });
+}
+ACT.unitMinus = function (el) { outOpen64(group63(el.dataset.site, el.dataset.key).slice().reverse()); };
+ACT.unitOut = function (el) { var a = byId('Assets', el.dataset.id); if (a) outOpen64([a]); };
+document.addEventListener('change', function (e) {
+  var t = e.target, f = t && t.form;
+  if (!f || f.dataset.form !== 'unitOut') return;
+  var box = $('outTo'), err = $('formErr'); if (err) err.innerHTML = '';
+  if (!box || (t.name !== 'why' && t.name !== 'to')) return;
+  if (t.name === 'why') {
+    box.hidden = t.value === 'mistake';
+    if (t.value === 'המכשיר סיים תפקיד' && !f.elements.to.value) f.elements.to.value = 'retire';
+    else if (t.value !== 'המכשיר סיים תפקיד' && f.elements.to.value === 'retire') f.elements.to.value = '';
+    f.elements.faulty.checked = t.value === 'המכשיר תקול';
+  }
+  f.elements.faulty.closest('label').hidden = f.elements.to.value === 'retire';
+});
+function outGo64(form, force) {
+  var f = form.elements, id = f.unit.value, why = f.why.value, bad = function (m) { $('formErr').innerHTML = '<div class="err-box" role="alert">' + esc(m) + '</div>'; };
+  if (why === 'mistake') {
+    busy(true, 'המחיקה מתבצעת...');
+    api('assetMistake', { ids: [id], force: !!force }).then(function () {
+      busy(false); dismissModal(); S.data.Assets = (S.data.Assets || []).filter(function (a) { return a.id !== id; });
+      S.hist = null; if (S.cdr) cdDraw(); renderKeepScroll(); toast('המכשיר נמחק מהלקוח.'); syncSoon();
+    }).catch(function (e) {
+      busy(false);
+      if (!e || e.error !== 'history') return bad(errText(e));
+      $('formErr').innerHTML = '<div class="note-box" role="alert"><b>' + esc(errText(e)) + '</b><div class="row" style="margin-top:10px"><button type="button" class="btn sm danger" data-a="outForce">מחיקה בכל זאת</button></div></div>';
+    });
+    return;
+  }
+  if (!f.to.value) return bad('יש לבחור לאן המכשיר עובר.');
+  if (why === 'סיבה אחרת' && !f.note.value.trim()) return bad('יש לפרט את הסיבה בהערה.');
+  busy(true, 'העדכון מתבצע...');
+  api('assetOut', { id: id, why: why, retire: f.to.value === 'retire', to_location_id: f.to.value === 'retire' ? '' : f.to.value, faulty: f.to.value !== 'retire' && f.faulty.checked, note: f.note.value.trim() }).then(function (r) {
+    busy(false); dismissModal(); upsert('Assets', r.record); S.hist = null; S.stk = null; if (S.cdr) cdDraw(); renderKeepScroll();
+    toast(f.to.value === 'retire' ? 'המכשיר הוצא משימוש.' : 'המכשיר הוחזר ונרשם במלאי.'); syncSoon();
+  }).catch(function (e) { busy(false); bad(errText(e)); });
+}
+ACT.outForce = function () { outGo64(document.querySelector('form[data-form="unitOut"]'), true); };
 document.addEventListener('submit', function (e) {
   var form = e.target, k = form && form.dataset && form.dataset.form;
-  if (k !== 'unitLoc' && k !== 'unitMinus') return;
+  if (k !== 'unitLoc' && k !== 'unitOut') return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (k === 'unitLoc') {
     var loc = form.elements.loc.value.trim();
@@ -8420,9 +8479,7 @@ document.addEventListener('submit', function (e) {
     ACT[form.dataset.act]({ dataset: { id: form.dataset.id, loc: loc } });
     return;
   }
-  var id = form.elements.unit.value, how = form.elements.how.value;
-  if (how === 'mistake') drop63([id], 'היחידה הוסרה מהלקוח.');
-  else ACT.stkPullOpen({ dataset: { id: id } });
+  outGo64(form);
 });
 /* שכפול גם מרשימת היחידות בלשונית "מכשירים" */
 var UNITROW63 = unitRow;
@@ -8540,6 +8597,149 @@ TAB_VIEWS.sites = function (c) {
   });
   if (all.length) { var i = h.indexOf('<div class="card">'); if (i >= 0) h = h.slice(0, i) + gapHtml63(all) + h.slice(i); }
   return h;
+};
+
+/* ======================= סבב 64: לקוח ניסיון דק לאיש המכירות, חדרים עם גודל, ומחיקת הערה =======================
+   [רואי 28.12] "צריך להיות לאיש מכירות לקוח ניסיון יחסית דק... שם לקוח שם חברה אנשי קשר בשטח עם הגדרות תפקיד סניפים,
+   ולדאוג שאנשי הקשר מודעים לזה שיפנו אליהם להתקנה, חדרי אשפה חדרי שירותים". מסך אחד במקום שישה שלבים, לאיש מכירות בלבד. */
+function rooms64(s) { try { var a = JSON.parse((s && s.rooms_json) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function roomTxt64(r) { return r.t + (r.m ? ' ' + r.m + ' מ"ר' : ''); }
+function roomTypes64() { return ['חדר אשפה', 'חדר שירותים'].concat(S.lists.room_type || []).filter(function (x, i, a) { return a.indexOf(x) === i; }); }
+function roomRow64(r) {
+  return '<div class="room64">' + selectHtml('', roomTypes64(), r.t || '', 'סוג החדר', 'data-rm="t" aria-label="סוג החדר"').replace(' name=""', '') +
+    '<input class="in" data-rm="m" inputmode="decimal" autocomplete="off" placeholder="מ&quot;ר" aria-label="גודל החדר במטרים רבועים" value="' + esc(r.m || '') + '">' +
+    '<button type="button" class="btn" data-a="roomDel" aria-label="הסרת החדר">×</button></div>';
+}
+function roomsEd64(list, attrs) {
+  return '<div class="f wide roomsf"><span class="lbl-s">חדרים וגודל (מ"ר)</span><input type="hidden" name="rooms_json" ' + (attrs || '') + ' value="' + esc(list.length ? JSON.stringify(list) : '') + '">' +
+    '<div class="rooms64">' + (list.length ? list : [{}]).map(roomRow64).join('') + '</div><button type="button" class="btn sm" data-a="roomAdd">' + ICON.plus + ' חדר נוסף</button></div>';
+}
+function roomsSync64(box) {
+  var out = [];
+  Array.prototype.forEach.call(box.querySelectorAll('.room64'), function (r) { var t = r.querySelector('[data-rm="t"]').value, m = r.querySelector('[data-rm="m"]').value.trim(); if (t || m) out.push({ t: t, m: m }); });
+  box.querySelector('input[name="rooms_json"]').value = out.length ? JSON.stringify(out) : '';
+}
+['input', 'change'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.dataset && e.target.dataset.rm) roomsSync64(e.target.closest('.roomsf')); }, true); });
+ACT.roomAdd = function (el) { var b = el.closest('.roomsf'); if (b.querySelectorAll('.room64').length >= 20) return; b.querySelector('.rooms64').insertAdjacentHTML('beforeend', roomRow64({})); };
+ACT.roomDel = function (el) { var b = el.closest('.roomsf'), box = b.querySelector('.rooms64'); el.closest('.room64').remove(); if (!box.children.length) box.innerHTML = roomRow64({}); roomsSync64(b); };
+function roomsErr64(list) {
+  for (var i = 0; i < list.length; i++) {
+    if (!list[i].t) return 'יש לבחור סוג לכל חדר.';
+    if (list[i].m && !(/^\d{1,4}(\.\d{1,2})?$/.test(list[i].m) && Number(list[i].m) > 0)) return 'גודל החדר חייב להיות מספר במ"ר, לדוגמה 12.';
+  }
+  return '';
+}
+/* עריכת סניף (משרד ומנהל): אותם חדרים, במקום שדה הסוג היחיד כשכבר נרשמו חדרים */
+var OPENFORM64 = openForm;
+openForm = function (ent, rec, defaults, opts) {
+  OPENFORM64(ent, rec, defaults, opts);
+  if (ent !== 'Sites') return;
+  var form = document.querySelector('#modal form[data-form="save"][data-ent="Sites"]'), rt = form && form.querySelector('.f.room');
+  if (!rt) return;
+  var v = opts && opts.vals && opts.vals.rooms_json !== undefined ? opts.vals : rec || {}, list = rooms64(v);
+  if (!list.length) return;
+  rt.outerHTML = roomsEd64(list);
+  hModalOpened();
+};
+
+/* ---------- הטופס של איש המכירות ---------- */
+var ROLES64 = ['מנהל הסניף', 'אב בית', 'מנהל אחזקה', 'מנהל תפעול'];
+function contact64(k, i, n) {
+  var f = function (key, label, type) {
+    return '<label class="f"><span>' + esc(label) + '</span><input class="in" data-c="' + i + '" name="' + key + '" autocomplete="off" type="' + (type || 'text') + '"' + (type === 'tel' ? ' inputmode="tel" dir="ltr" placeholder="050-1234567"' : '') +
+      ' value="' + esc(type === 'tel' ? fmtPhone(k[key] || '') : k[key] || '') + '"></label>';
+  };
+  return '<div class="k64"><div class="cols">' + f('full_name', 'שם מלא') + f('phone', 'טלפון נייד', 'tel') + '</div>' + f('role', 'תפקיד') +
+    '<div class="roles64" role="group" aria-label="תפקיד">' + ROLES64.map(function (r) { return '<button type="button" data-a="role64" data-i="' + i + '" data-v="' + esc(r) + '"' + (k.role === r ? ' class="on"' : '') + '>' + esc(r) + '</button>'; }).join('') + '</div>' +
+    '<label class="check"><input type="checkbox" data-c="' + i + '" name="install_aware" value="כן"' + (k.install_aware === 'כן' ? ' checked' : '') + '><span>איש הקשר יודע שיפנו אליו לתיאום ההתקנה</span></label>' +
+    '<input type="hidden" data-c="' + i + '" name="site_i" value="' + esc(k.site_i || '0') + '">' +
+    (n > 1 ? '<div class="row"><button type="button" class="btn danger sm" data-a="wizDelContact" data-i="' + i + '">הסרת איש הקשר</button></div>' : '') + '</div>';
+}
+function site64(s, i) {
+  var w = S.wiz, many = w.sites.length > 1, ks = [];
+  w.contacts.forEach(function (k, j) { if ((+k.site_i || 0) === i) ks.push(j); });
+  return '<div class="card soft wsite" data-site="' + i + '"><div class="line"><h3>' + (many ? 'סניף ' + (i + 1) : 'אתר ההתקנה') + '</h3>' + (many ? '<button type="button" class="btn danger sm" data-a="wizDelSite" data-i="' + i + '">הסרה</button>' : '') + '</div>' +
+    '<div class="geo"><label class="f" style="margin-bottom:8px" for="geoQ' + i + '"><span>חיפוש כתובת או מקום</span></label><div class="geo-row"><div class="geo-dd"><input class="in" id="geoQ' + i + '" data-gq="' + i + '" autocomplete="off" placeholder="לדוגמה: הרצל 10 רמת גן" value="' + esc(w.geoQ[i] || '') + '" aria-controls="geoRes' + i + '"><div id="geoRes' + i + '" class="geo-pop" aria-live="polite">' + geoResHtml(i) + '</div></div>' +
+    '<button type="button" class="btn primary" data-a="geoSearch" data-i="' + i + '">חיפוש</button></div></div>' +
+    wizSiteField(i, 'site_name', 'שם הסניף') + '<div class="cols">' + wizSiteField(i, 'street', 'רחוב ומספר') + wizSiteField(i, 'city', 'עיר') + '</div>' +
+    roomsEd64(rooms64(s), 'data-s="' + i + '"') +
+    '<div class="sec64">אנשי קשר בשטח</div>' + ks.map(function (j) { return contact64(w.contacts[j], j, w.contacts.length); }).join('') +
+    '<button type="button" class="btn sm" data-a="contact64" data-i="' + i + '">' + ICON.plus + ' ' + (ks.length ? 'איש קשר נוסף' : 'איש קשר בסניף') + '</button></div>';
+}
+ACT.contact64 = function (el) { wizCollect(); S.wiz.contacts.push({ site_i: String(el.dataset.i) }); saveWiz(); renderKeepScroll(); var l = document.querySelectorAll('.wsite[data-site="' + el.dataset.i + '"] input[name="full_name"]'); if (l.length) l[l.length - 1].focus(); };
+ACT.role64 = function (el) {
+  var inp = document.querySelector('[data-c="' + el.dataset.i + '"][name="role"]');
+  if (!inp) return;
+  inp.value = el.dataset.v;
+  Array.prototype.forEach.call(el.parentNode.children, function (b) { b.classList.toggle('on', b === el); });
+  wizCollect();
+};
+var VIEW_WIZARD64 = VIEWS.wizard;
+VIEWS.wizard = function () {
+  if (!S.perm.agent) return VIEW_WIZARD64();
+  if (!S.wiz) wizInit('trial');
+  var w = S.wiz, own = (S.lists.owner || [])[0] || 'המשרד';
+  if (w.kind !== 'trial' || !w.geoQ) { w.kind = 'trial'; wizNorm(w); }
+  w.step = 0;
+  return backBar() + '<h1>לקוח חדש לניסיון</h1><p class="muted">לאחר השמירה הלקוח עובר ל' + esc(own) + ' לקביעת התקנה.</p>' +
+    '<form data-form="wiz" class="thin64" autocomplete="off" novalidate><div class="card">' + '<div class="cols">' + wf('customer', 'display_name', 'שם הלקוח *') + wf('customer', 'legal_name', 'שם החברה') + '</div></div>' +
+    w.sites.map(site64).join('') +
+    (w.sites.length < WIZ_SITES_MAX ? '<button type="button" class="btn" data-a="wizAddSite">' + ICON.plus + ' סניף נוסף</button>' : '') +
+    '<details class="more" style="margin-top:14px"' + (w.assets.length ? ' open' : '') + '><summary>מכשירים (רק אם כבר סוכם)</summary>' + w.assets.map(wizAssetRow).join('') +
+    '<button type="button" class="btn sm" data-a="wizAddAsset">' + ICON.plus + ' הוספת מכשיר</button></details>' +
+    '<div id="formErr"></div><div class="wiz-nav"><button type="submit" class="btn primary big">שמירת הלקוח</button><button type="button" class="btn big" data-a="wizDraft">שמירה כטיוטה</button></div></form>' +
+    '<div class="row end"><button class="btn sm" data-a="wizReset">ניקוי הטופס</button></div>' +
+    (S.draftList && S.draftList.length ? '<details class="more" style="margin-top:12px"><summary>טיוטות שמורות (' + S.draftList.length + ')</summary>' + draftsHtml() + '</details>' : '');
+};
+function thinErr64() {
+  var w = S.wiz, many = w.sites.length > 1, any = false, i, m;
+  WIZ_ERR_AT = 'input[name="display_name"][data-g="customer"]';
+  if (!String(w.customer.display_name || '').trim()) return 'יש להשלים את שם הלקוח.';
+  for (i = 0; i < w.sites.length; i++) {
+    var s = w.sites[i], at = many ? ' בסניף ' + (i + 1) : '';
+    if (!String(s.street || '').trim() && !String(s.city || '').trim()) return (WIZ_ERR_AT = '[data-s="' + i + '"][name="city"]'), 'יש להשלים כתובת' + at + ': לפחות עיר.';
+    m = roomsErr64(rooms64(s));
+    if (m) return (WIZ_ERR_AT = '.wsite[data-site="' + i + '"] [data-rm="t"]'), m + (many ? ' (סניף ' + (i + 1) + ')' : '');
+  }
+  for (i = 0; i < w.contacts.length; i++) {
+    var k = w.contacts[i], nm = String(k.full_name || '').trim();
+    if (!nm && !k.phone && !k.role && k.install_aware !== 'כן') continue;
+    if (!nm) return (WIZ_ERR_AT = '[data-c="' + i + '"][name="full_name"]'), 'יש להשלים את שם איש הקשר.';
+    if (!k.phone || normPhone(k.phone) === null) return (WIZ_ERR_AT = '[data-c="' + i + '"][name="phone"]'), 'יש להזין טלפון תקין ל' + nm + ', כדי שיהיה אפשר לתאם התקנה.';
+    if (k.install_aware !== 'כן') return (WIZ_ERR_AT = '[data-c="' + i + '"][name="install_aware"]'), 'יש לוודא ש' + nm + ' יודע שיפנו אליו לתיאום ההתקנה, ולסמן זאת.';
+    any = true;
+  }
+  if (!any) return (WIZ_ERR_AT = '[data-c="0"][name="full_name"]'), 'יש להוסיף לפחות איש קשר אחד בשטח, לתיאום ההתקנה.';
+  if (w.assets.some(function (a) { return !a.product_id; })) return (WIZ_ERR_AT = '[data-wa][name="product_id"]'), 'יש לבחור מוצר בכל שורת מכשיר, או להסיר את השורה.';
+  return '';
+}
+var ACT_WIZSAVE64 = ACT.wizSave;
+ACT.wizSave = function (el) {
+  if (!S.perm.agent) return ACT_WIZSAVE64(el);
+  wizCollect(); WIZ_ERR_AT = '';
+  var m = thinErr64();
+  if (m) { $('formErr').innerHTML = '<div class="err-box" role="alert">' + esc(m) + '</div>'; wizMarkErr(m); return; }
+  S.wiz.contacts = S.wiz.contacts.filter(function (k) { return String(k.full_name || '').trim(); });
+  ACT_WIZSAVE64(el);
+};
+var WIZNEXT64 = wizNext;
+wizNext = function (t) { if (S.perm.agent) return ACT.wizSave({ dataset: {} }); return WIZNEXT64(t); };
+
+/* ---------- מחיקת הערה ---------- */
+function noteDelBtn(n) {
+  if (!canEdit('Notes') || !(S.me.role === 'מנהל' || S.me.role === 'משרד' || n.created_by === (S.me.full_name || S.me.username))) return '';
+  return '<button class="btn sm danger" data-a="noteDel" data-id="' + esc(n.id) + '">מחיקה</button>';
+}
+ACT.noteDel = function (el) {
+  var n = byId('Notes', el.dataset.id); if (!n) return;
+  var t = String(n.content || '');
+  confirmBox({ title: 'מחיקת הערה', text: 'למחוק את ההערה "' + (t.length > 120 ? t.slice(0, 120) + '...' : t) + '"?', ok: 'מחיקת ההערה', danger: true, onOk: function () {
+    busy(true, 'המחיקה מתבצעת...');
+    api('noteDelete', { id: n.id }).then(function () {
+      busy(false); dismissModal(); S.data.Notes = (S.data.Notes || []).filter(function (x) { return x.id !== n.id; }); S.hist = null;
+      renderKeepScroll(); toast('ההערה נמחקה.'); syncSoon();
+    }).catch(function (e) { busy(false); dismissModal(); toast(errText(e), true); });
+  } });
 };
 
 start();

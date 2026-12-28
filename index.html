@@ -1242,6 +1242,28 @@ details.isub li{padding:6px 10px;border-radius:10px;background:var(--teal-soft);
 .st61{display:inline-block;font-size:13px;font-weight:600;border-radius:9px;padding:3px 10px;margin-top:8px;background:var(--teal-soft);color:var(--teal-ink)}
 .st61.w{background:var(--amber-soft);color:var(--amber)}
 .st61.r{background:var(--green-soft);color:var(--green)}
+/* סבב 63: כמות יחידות מאותו מכשיר */
+.f[hidden]{display:none}
+.stp63{display:inline-flex;align-items:center;gap:2px;flex:none;border:1px solid var(--line);border-radius:12px;background:#fff;padding:2px}
+.stp63 b{min-width:30px;text-align:center;font-size:17px;font-variant-numeric:tabular-nums}
+.stp63 button{width:42px;height:42px;border:0;border-radius:10px;background:transparent;color:var(--teal-ink);font:600 22px/1 Heebo,Arial,sans-serif;cursor:pointer}
+.stp63 button:hover{background:var(--teal-soft)}
+.gap63{margin:10px 0;padding:10px 14px;border:1px solid #ecd9a0;border-radius:12px;background:var(--amber-soft);font-size:15px;line-height:1.5}
+.gap63 .row{margin-top:8px}
+.locs63{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.locs63 .btn{min-height:44px}
+.unit63{display:grid;grid-template-columns:minmax(76px,auto) 1fr;align-items:center;gap:8px;margin-top:8px}
+.qty63 .hint{display:block;margin-top:4px;font-size:13px;color:var(--faint)}
+.pick63{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;border:0;padding:0;min-width:0}
+.pick63 legend{font-weight:600;margin-bottom:8px;padding:0}
+.pick63 label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:11px 12px;cursor:pointer;min-height:44px}
+.pick63 label:has(input:checked){border-color:#16a3b0;background:var(--teal-soft)}
+.pick63 input{margin-top:4px;flex:none}
+.toast.act63{flex-wrap:wrap}
+.toast.act63 span{flex:1;min-width:100px}
+.toast.act63 button{min-height:40px;border:1px solid rgba(255,255,255,.45);border-radius:10px;background:transparent;color:#fff;font:600 15px Heebo,Arial,sans-serif;padding:6px 10px;cursor:pointer}
+#place63{padding-bottom:14px}
+.f.qty63{margin-top:6px}
 </style>
 </head>
 <body>
@@ -1428,7 +1450,7 @@ function busy(on, text) { $('busyText').textContent = text || 'השמירה מת
 /* כל קריאה לשרת: POST אחד ל-Apps Script עם text/plain (בקשה פשוטה, בלי preflight), בלי עוגיות.
    קריאות שרק קוראות נתונים מקבלות ניסיון חוזר אחד בשגיאת רשת. כתיבה לא נשלחת פעמיים. */
 /* מספר הגרסה של הדף. עולה בכל פריסה, יחד עם APP_VERSION ב-Code.gs. שרת חדש יותר מציג באנר רענון. */
-var APP_VERSION = 45;
+var APP_VERSION = 46;
 function versionCheck(v) {
   if (!v || Number(v) <= APP_VERSION || $('vbanner').innerHTML) return;
   $('vbanner').innerHTML = '<div class="vbanner" role="status">קיימת גרסה חדשה של המערכת. יש לרענן כדי להמשיך לעבוד עם הגרסה העדכנית. <button class="btn sm dark" data-a="hardReload">רענון</button></div>';
@@ -8274,6 +8296,250 @@ agentHome = function () {
   var list = cards.map(function (b, i) { var c = byId('Customers', (/data-id="([^"]+)"/.exec(b) || [])[1]); return { i: i, o: c ? ord(c) : 3, h: c ? b.replace(/<\/button>$/, stage61(c) + '</button>') : b }; });
   list.sort(function (a, b) { return a.o - b.o || a.i - b.i; });
   return h.slice(0, at) + open + list.map(function (x) { return x.h; }).join('') + '</div>';
+};
+
+/* ======================= סבב 63: כמה יחידות מאותו מכשיר באותו סניף =======================
+   [רואי 28.12] "יש סניפים שיכולים להיות בהם כמה יחידות מאותו מכשיר, ואין אפשרות להוסיף כמות נוחה על הכרטיס".
+   [רואי 28.12] "מיקום יכול להיות אותו חדר אבל לא תמיד": כשכל היחידות באותו מקום, פלוס מוסיף מיד לאותו מקום; כשהן במקומות שונים, בוחרים מקום.
+   1. פלוס ומינוס ליד כל סוג מכשיר בכרטיס הסניף. 2. כמות בטופס "מכשיר לסניף". 3. הודעה כשמספר המכשירים שונה מהחוזה. */
+function live63(cid) { return of('Assets', cid).filter(function (a) { return a.status !== 'הוסר'; }); }
+function group63(sid, key) {
+  var g = assetGroups(rows('Assets').filter(function (a) { return a.site_id === sid && a.status !== 'הוסר'; })).filter(function (x) { return x.key === key; })[0];
+  return g ? g.units : [];
+}
+function locs63(sid) {
+  var seen = {}, out = [];
+  rows('Assets').forEach(function (a) { var l = String(a.location_in_site || '').trim(); if (a.site_id === sid && a.status !== 'הוסר' && l && !seen[l]) { seen[l] = 1; out.push(l); } });
+  return out;
+}
+/* שורת הקבוצה בכרטיס הסניף, עם המונה */
+assetsMiniGrouped = function (list) {
+  var can = canEdit('Assets') && !S.perm.agent;
+  return assetGroups(list.filter(function (a) { return a.status !== 'הוסר'; })).map(function (g) {
+    var sts = countText(g.units, function (a) { return a.status; }), sid = g.units[0].site_id;
+    var places = countText(g.units.filter(function (a) { return a.location_in_site; }), function (a) { return a.location_in_site; });
+    var at = ' data-site="' + esc(sid) + '" data-key="' + esc(g.key) + '"';
+    return '<div class="item" style="cursor:default"><span><b>' + esc(g.name) + '</b>' + (can ? '' : ' × ' + g.units.length) + (g.model ? ' <span class="muted small">' + esc(g.model) + '</span>' : '') +
+      '<br><span class="muted small">' + sts.map(function (x) { return x.n + ' ' + esc(x.v); }).join(' · ') + '</span>' +
+      (places.length ? '<br><span class="muted small">' + places.map(function (x) { return esc(x.v) + (x.n > 1 ? ' (' + x.n + ')' : ''); }).join(' · ') + '</span>' : '') + '</span>' +
+      (can ? '<span class="stp63" role="group" aria-label="' + esc('כמות: ' + g.name) + '"><button type="button" data-a="unitMinus"' + at + ' aria-label="' + esc('הסרת יחידה: ' + g.name) + '">−</button><b>' + g.units.length + '</b><button type="button" data-a="unitPlus"' + at + ' aria-label="' + esc('הוספת יחידה זהה: ' + g.name) + '">+</button></span>' : '') + '</div>';
+  }).join('');
+};
+
+/* הודעה עם פעולות (ביטול, מקום אחר). נשארת 9 שניות */
+function actToast63(msg, acts) {
+  toast(msg);
+  var t = document.querySelector('#toast .toast');
+  if (!t) return;
+  t.classList.add('act63');
+  t.innerHTML = '<span>' + esc(msg) + '</span>' + acts.map(function (a) { return '<button type="button" data-a="' + a.a + '" data-id="' + esc(a.id) + '">' + esc(a.t) + '</button>'; }).join('');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(function () { $('toast').innerHTML = ''; }, 9000);
+}
+function unhook63() { var t = $('toast'); if (t) t.innerHTML = ''; }
+function added63(r, msg, one) {
+  r.records.forEach(function (a) { upsert('Assets', a); });
+  S.hist = null;
+  if (S.cdr) cdDraw();
+  renderKeepScroll();
+  var ids = r.records.map(function (a) { return a.id; }).join(',');
+  actToast63(msg, (one ? [{ a: 'unitLoc', t: 'מקום אחר', id: r.records[0].id }] : []).concat([{ a: 'unitUndo', t: 'ביטול', id: ids }]));
+  syncSoon();
+}
+var BUSY63 = false;
+function dup63(from, loc) {
+  if (BUSY63) return;
+  BUSY63 = true; busy(true, 'היחידה מתווספת...');
+  var d = { from: from };
+  if (loc !== undefined) d.locations = [loc];
+  api('assetAdd', d).then(function (r) {
+    BUSY63 = false; busy(false);
+    if (modalOpen()) dismissModal();
+    var l = r.records[0].location_in_site;
+    added63(r, 'נוספה יחידה' + (l ? ': ' + l : '. המיקום לא צוין') + '.', true);
+  }).catch(function (e) { BUSY63 = false; busy(false); if ($('formErr')) $('formErr').innerHTML = '<div class="err-box">' + esc(errText(e)) + '</div>'; else toast(errText(e), true); });
+}
+/* בחירת מקום: המקומות שכבר קיימים בסניף בלחיצה, או מקום חדש */
+function locPick63(title, sub, sid, attrs, act) {
+  unhook63();
+  openModal('<h2>' + esc(title) + '</h2><p class="muted small" style="margin-top:-6px">' + esc(sub) + '</p>' +
+    (locs63(sid).length ? '<div class="locs63">' + locs63(sid).map(function (l) { return '<button type="button" class="btn" data-a="' + act + '" ' + attrs + ' data-loc="' + esc(l) + '">' + esc(l) + '</button>'; }).join('') + '</div>' : '') +
+    '<form data-form="unitLoc" data-act="' + act + '" ' + attrs + ' autocomplete="off"><label class="f"><span>מקום חדש</span><input class="in" name="loc" maxlength="200" placeholder="לדוגמה: קומה 2, חדר 418"></label>' +
+    '<div id="formErr"></div><div class="wiz-nav"><button class="btn primary big" type="submit">שמירה</button><button class="btn big" type="button" data-a="close">ביטול</button></div></form>');
+}
+function plusFrom63(u) {
+  var units = group63(u.site_id, (u.product_id || u.product_name || '?') + '|' + (u.ownership_model || ''));
+  var places = countText(units, function (a) { return a.location_in_site; });
+  if (places.length <= 1) return dup63(u.id);
+  locPick63('הוספת יחידה: ' + (u.product_name || 'מכשיר'), 'היחידות בסניף הזה נמצאות במקומות שונים. היכן היחידה החדשה?', u.site_id, 'data-id="' + esc(u.id) + '"', 'unitPlusAt');
+}
+ACT.unitPlus = function (el) { var g = group63(el.dataset.site, el.dataset.key); if (g.length) plusFrom63(g[g.length - 1]); };
+ACT.unitDup = function (el) { var a = byId('Assets', el.dataset.id); if (a) plusFrom63(a); };
+ACT.unitPlusAt = function (el) { dup63(el.dataset.id, el.dataset.loc || ''); };
+ACT.unitLoc = function (el) {
+  var a = byId('Assets', el.dataset.id); unhook63();
+  if (a) locPick63('מיקום היחידה החדשה', (a.product_name || 'מכשיר') + ' · ' + a.id, a.site_id, 'data-id="' + esc(a.id) + '"', 'unitLocSet');
+};
+ACT.unitLocSet = function (el) {
+  var a = byId('Assets', el.dataset.id); if (!a) return;
+  busy(true);
+  api('save', { entity: 'Assets', id: a.id, base: a.updated_at, data: { location_in_site: el.dataset.loc || '' } }).then(function (r) {
+    busy(false); dismissModal(); upsert('Assets', r.record); renderKeepScroll(); toast('המיקום עודכן: ' + (r.record.location_in_site || 'לא צוין') + '.'); syncSoon();
+  }).catch(function (e) { busy(false); if ($('formErr')) $('formErr').innerHTML = '<div class="err-box">' + esc(errText(e)) + '</div>'; else toast(errText(e), true); });
+};
+function drop63(ids, msg) {
+  busy(true, 'ההסרה מתבצעת...');
+  api('assetMistake', { ids: ids }).then(function () {
+    busy(false); if (modalOpen()) dismissModal();
+    S.data.Assets = (S.data.Assets || []).filter(function (a) { return ids.indexOf(a.id) < 0; });
+    S.hist = null; if (S.cdr) cdDraw(); renderKeepScroll(); toast(msg); syncSoon();
+  }).catch(function (e) { busy(false); if ($('formErr')) $('formErr').innerHTML = '<div class="err-box">' + esc(errText(e)) + '</div>'; else toast(errText(e), true); });
+}
+ACT.unitUndo = function (el) { unhook63(); var ids = el.dataset.id.split(','); drop63(ids, ids.length > 1 ? 'ההוספה בוטלה.' : 'היחידה שנוספה הוסרה.'); };
+
+/* מינוס: איזו יחידה, ומה קרה לה */
+ACT.unitMinus = function (el) {
+  unhook63();
+  var g = group63(el.dataset.site, el.dataset.key).slice().reverse();
+  if (!g.length) return;
+  var line = function (a) { return [a.location_in_site || 'מיקום לא צוין', a.status, a.label_code || 'ללא מדבקה', a.id].map(function (x) { return '<bdi' + (/^(EQP|AQ)-/.test(x) ? ' style="white-space:nowrap"' : '') + '>' + esc(x) + '</bdi>'; }).join(' · '); };
+  openModal('<h2>הסרת יחידה: ' + esc(g[0].product_name || 'מכשיר') + '</h2><form data-form="unitMinus" autocomplete="off">' +
+    '<fieldset class="pick63"><legend>' + (g.length > 1 ? 'איזו יחידה?' : 'היחידה') + '</legend>' + g.map(function (a, i) { return '<label><input type="radio" name="unit" value="' + esc(a.id) + '"' + (g.length === 1 ? ' checked' : '') + ' required><span>' + line(a) + '</span></label>'; }).join('') + '</fieldset>' +
+    '<fieldset class="pick63"><legend>מה קרה?</legend>' +
+    (canStockUi() ? '<label><input type="radio" name="how" value="stock" required><span><b>המכשיר חזר</b><br><span class="muted small">יוצא מהלקוח ונרשם במלאי.</span></span></label>' : '') +
+    '<label><input type="radio" name="how" value="mistake" required><span><b>נרשם בטעות</b><br><span class="muted small">היחידה יורדת מהלקוח ולא נכנסת למלאי.</span></span></label></fieldset>' +
+    '<div id="formErr"></div><div class="wiz-nav"><button class="btn primary big" type="submit">המשך</button><button class="btn big" type="button" data-a="close">ביטול</button></div></form>');
+};
+document.addEventListener('submit', function (e) {
+  var form = e.target, k = form && form.dataset && form.dataset.form;
+  if (k !== 'unitLoc' && k !== 'unitMinus') return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (k === 'unitLoc') {
+    var loc = form.elements.loc.value.trim();
+    if (!loc) { $('formErr').innerHTML = '<div class="err-box">יש לכתוב מקום' + (document.querySelector('.locs63') ? ', או לבחור מהרשימה' : '') + '.</div>'; return; }
+    ACT[form.dataset.act]({ dataset: { id: form.dataset.id, loc: loc } });
+    return;
+  }
+  var id = form.elements.unit.value, how = form.elements.how.value;
+  if (how === 'mistake') drop63([id], 'היחידה הוסרה מהלקוח.');
+  else ACT.stkPullOpen({ dataset: { id: id } });
+});
+/* שכפול גם מרשימת היחידות בלשונית "מכשירים" */
+var UNITROW63 = unitRow;
+unitRow = function (a) {
+  var h = UNITROW63(a);
+  if (!canEdit('Assets') || a.status === 'הוסר' || !a.customer_id) return h;
+  return h.replace('<div class="row end" style="gap:6px">', '<div class="row end" style="gap:6px"><button class="btn sm" data-a="unitDup" data-id="' + esc(a.id) + '">שכפול</button>');
+};
+
+/* ---------- כמות בטופס מכשיר חדש ---------- */
+function qtyBox63(q, mode, vals) {
+  var h = '<label class="f qty63"><span>כמות</span><input class="in" type="number" name="qty63" inputmode="numeric" min="1" max="20" step="1" value="' + esc(q) + '"><span class="hint">עד 20 יחידות זהות. כל יחידה נרשמת בנפרד.</span></label>';
+  return h + '<div class="f wide" id="place63"' + (Number(q) > 1 ? '' : ' hidden') + '><span class="lbl-s">מיקום היחידות</span><div class="choice">' +
+    [['same', 'כולן באותו מקום'], ['each', 'מיקום לכל יחידה']].map(function (m) { return '<label><input type="radio" name="place63" value="' + m[0] + '"' + (mode === m[0] ? ' checked' : '') + '><span>' + m[1] + '</span></label>'; }).join('') + '</div><div id="units63"></div></div>';
+}
+function qtySync63(form, vals) {
+  var box = form.querySelector('#units63'), wrap = form.querySelector('#place63');
+  if (!box) return;
+  var n = Math.min(20, Math.max(1, parseInt(form.elements.qty63.value, 10) || 1)), each = n > 1 && form.elements.place63.value === 'each';
+  wrap.hidden = n < 2;
+  var locF = form.elements.location_in_site && form.elements.location_in_site.closest('.f'), snF = form.elements.serial_number && form.elements.serial_number.closest('.f');
+  if (locF) locF.hidden = each;
+  if (snF) snF.hidden = n > 1;
+  if (!each) { box.innerHTML = ''; return; }
+  var old = Array.prototype.map.call(box.querySelectorAll('input'), function (x) { return x.value; }), h = '';
+  for (var i = 0; i < n; i++) h += '<label class="unit63"><span>יחידה ' + (i + 1) + '</span><input class="in" name="loc63_' + i + '" maxlength="200" list="dl63" value="' + esc(old[i] !== undefined ? old[i] : (vals && vals['loc63_' + i]) || (i === 0 && form.elements.location_in_site ? form.elements.location_in_site.value : '')) + '" placeholder="לדוגמה: חדר 418"></label>';
+  box.innerHTML = h + '<datalist id="dl63">' + locs63(form.elements.site_id ? form.elements.site_id.value : '').map(function (l) { return '<option value="' + esc(l) + '">'; }).join('') + '</datalist>';
+}
+var OPENFORM63 = openForm;
+openForm = function (ent, rec, defaults, opts) {
+  if (ent === 'Assets' && document.querySelector('.toast.act63')) unhook63();
+  OPENFORM63(ent, rec, defaults, opts);
+  if (ent !== 'Assets' || rec || (opts && (opts.fields || opts.quick))) return;
+  var form = document.querySelector('#modal form[data-form="save"][data-ent="Assets"]');
+  if (!form || !form.elements.product_id) return;
+  var v = (opts && opts.vals) || {}, at = form.elements.product_id.closest('.f'), nx = at.nextElementSibling;
+  if (nx && nx.querySelector('[data-a="quickProduct"]')) at = nx;
+  at.insertAdjacentHTML('afterend', qtyBox63(v.qty63 || 1, v.place63 || 'same'));
+  qtySync63(form, v);
+  if (typeof hModalOpened === 'function') hModalOpened();
+};
+['input', 'change'].forEach(function (ev) {
+  document.addEventListener(ev, function (e) {
+    var n = e.target && e.target.name;
+    if ((n === 'qty63' || n === 'place63' || n === 'site_id') && e.target.form && e.target.form.elements.qty63) qtySync63(e.target.form);
+  });
+});
+var SAVEFORM63 = saveForm;
+saveForm = function (form) {
+  var q = form.elements.qty63;
+  if (!q || form.dataset.ent !== 'Assets' || form.dataset.id) return SAVEFORM63(form);
+  var n = Number(q.value);
+  if (!(n >= 1 && n <= 20) || n % 1) { $('formErr').innerHTML = '<div class="err-box">הכמות חייבת להיות מספר שלם בין 1 ל-20.</div>'; q.focus(); return; }
+  if (n === 1) return SAVEFORM63(form);
+  if (BUSY63) return;
+  var data = formData(form), d;
+  data.customer_id = form.dataset.cid;
+  d = { qty: n, data: data };
+  if (data.place63 === 'each') { d.locations = []; for (var i = 0; i < n; i++) d.locations.push(String(data['loc63_' + i] || '').trim()); }
+  Object.keys(data).forEach(function (k) { if (/63/.test(k)) delete data[k]; });
+  $('formErr').innerHTML = '';
+  BUSY63 = true; busy(true);
+  api('assetAdd', d).then(function (r) { BUSY63 = false; busy(false); dismissModal(); added63(r, 'נוספו ' + r.records.length + ' יחידות.'); })
+    .catch(function (e) { BUSY63 = false; busy(false); if ($('formErr')) $('formErr').innerHTML = '<div class="err-box">' + esc(errText(e)) + '</div>'; else toast(errText(e), true); });
+};
+
+/* ---------- מספר המכשירים מול החוזה ----------
+   רק חוזים שנשלחו או נחתמו ואינם בארכיון. חוזה קיים לא משתנה כשמוסיפים יחידה. */
+function ctGap63(cid) {
+  var d = S.ct && S.ct[cid];
+  if (!d) return [];
+  var cts = d.contracts.filter(function (k) { return !k.archived_at && ['נשלח ללקוח', 'נחתם'].indexOf(k.status) >= 0; });
+  if (!cts.length) return [];
+  var sites = of('Sites', cid), one = sites.length === 1 ? sites[0].id : '';
+  var siteOf = function (k) { return (k.sites && k.sites.length > 1) || k.multi_site === 'כן' ? '' : k.site_id || one; };
+  var per = cts.every(siteOf), sum = {}, name = {}, signed = cts.every(function (k) { return k.status === 'נחתם'; });
+  cts.forEach(function (k) { (k.lines || []).forEach(function (l) { if (!l.product_id) return; var key = (per ? siteOf(k) : '') + '|' + l.product_id; sum[key] = (sum[key] || 0) + Number(l.qty || 0); name[l.product_id] = l.product_name; }); });
+  var units = {}, trial = {};
+  live63(cid).forEach(function (a) {
+    if (!a.product_id) return;
+    var key = (per ? a.site_id : '') + '|' + a.product_id;
+    /* סניף שאין לו חוזה משלו לא נבדק */
+    if (per && !cts.some(function (k) { return siteOf(k) === a.site_id; })) return;
+    units[key] = (units[key] || 0) + 1; name[a.product_id] = a.product_name || name[a.product_id];
+    if (a.ownership_model === 'ניסיון') trial[key] = (trial[key] || 0) + 1;
+  });
+  var out = [];
+  Object.keys(Object.assign({}, sum, units)).forEach(function (key) {
+    var u = units[key] || 0, c = sum[key] || 0, p = key.split('|');
+    if (u === c) return;
+    /* אחרי חתימה, יחידה נוספת בניסיון היא מצב תקין */
+    if (signed && u > c && u - c <= (trial[key] || 0)) return;
+    out.push({ site: p[0], name: name[p[1]] || p[1], units: u, ct: c });
+  });
+  return out;
+}
+function gapHtml63(list) {
+  if (!list.length) return '';
+  return '<div class="gap63"><b>מספר המכשירים שונה מהחוזה</b>' + list.map(function (g) { return '<div><bdi>' + esc(g.name) + '</bdi>: ' + g.units + (g.site ? ' בסניף' : ' אצל הלקוח') + ', ' + g.ct + ' בחוזה</div>'; }).join('') +
+    '<div class="row"><button type="button" class="btn sm" data-a="gapCt">לחוזים</button></div></div>';
+}
+var CTTAB63 = 'docs';
+ACT.gapCt = function () { var b = document.querySelector('.tabs [data-t="' + CTTAB63 + '"]'); if (b) b.click(); };
+var TV_SITES63 = TAB_VIEWS.sites;
+TAB_VIEWS.sites = function (c) {
+  var h = TV_SITES63(c);
+  if (!S.perm.contracts) return h;
+  S.ctAsk63 = S.ctAsk63 || {};
+  if (!(S.ct && S.ct[c.id])) { if (Date.now() - (S.ctAsk63[c.id] || 0) > 30000) { S.ctAsk63[c.id] = Date.now(); setTimeout(function () { loadContracts(c.id); }, 0); } return h; }
+  var gaps = ctGap63(c.id), all = gaps.filter(function (g) { return !g.site; });
+  gaps.filter(function (g) { return g.site; }).map(function (g) { return g.site; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).forEach(function (sid) {
+    var at = h.indexOf('data-ent="Assets" data-site="' + sid + '"');
+    var row = at < 0 ? -1 : h.lastIndexOf('<div class="row end" style="margin-top:10px">', at);
+    if (row >= 0) h = h.slice(0, row) + gapHtml63(gaps.filter(function (g) { return g.site === sid; })) + h.slice(row);
+  });
+  if (all.length) { var i = h.indexOf('<div class="card">'); if (i >= 0) h = h.slice(0, i) + gapHtml63(all) + h.slice(i); }
+  return h;
 };
 
 start();

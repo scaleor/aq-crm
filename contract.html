@@ -122,6 +122,14 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(800px 
 .choice span{border-color:var(--sline)}
 .choice input:checked+span{border-color:#16a3b0;background:var(--wash);box-shadow:inset 0 0 0 1px #16a3b0}
 label.check input,input[type=checkbox]{accent-color:#16a3b0}
+/* סבב 66: מתג קטן לתוספת אפשרית */
+label.sw{display:flex;gap:14px;align-items:flex-start;cursor:pointer}
+label.sw input{-webkit-appearance:none;appearance:none;flex:none;width:50px;height:30px;margin:2px 0 0;border-radius:15px;background:#8a9bab;position:relative;cursor:pointer;transition:background .15s}
+label.sw input::after{content:'';position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:right .15s}
+label.sw input:checked{background:#0e7f8a}
+label.sw input:checked::after{right:23px}
+label.sw input:focus-visible{outline:3px solid #9fd3e6;outline-offset:2px}
+label.sw small{display:block;margin-top:4px}
 .sig{border-color:#9fd3e6;border-radius:14px;background:#fff}
 .bar i{background:var(--grad)}
 .progress{background:rgba(242,247,251,.92)}
@@ -208,12 +216,15 @@ function renderFill() {
     '<div id="err"></div><button type="submit" class="btn primary">המשך להסכם</button></div></form>';
   window.scrollTo(0, 0);
 }
+var CURTAIN = false; // סבב 66: נשמר כשהדף מצויר מחדש (עריכת פרטים)
 function render() {
   /* ה-HTML של ההסכם נבנה בשרת, וכל ערך בו עבר escape שם */
   var h = '<h1>הסכם לחתימה</h1><p class="muted" style="margin-top:0">יש לקרוא את ההסכם ואת נספח א\' עד הסוף. החתימה בתחתית הדף.</p>' +
     (C.can_edit ? '<button type="button" class="btn sm" id="editFill">עריכת הפרטים שמילאתי</button>' : '') +
     '<div class="doc">' + C.html.replace(/<table([^>]*)>/g, '<div class="tw"><table$1>').replace(/<\/table>/g, '</table></div>') + '</div>' +
-    '<form id="sf" novalidate><div class="card"><h2>חתימה</h2>' +
+    '<form id="sf" novalidate>' + (C.curtain ? '<div class="card"><h2>תוספת אפשרית</h2><label class="sw"><input type="checkbox" role="switch" name="curtain"' + (CURTAIN ? ' checked' : '') + '><span><b>וילון רצועות PVC לחדר הדחסנית או האשפה</b>' +
+      '<small class="muted">רצועות פלסטיק שקופות בפתח החדר, כמו בחדרי קירור. הן עוזרות לשמור את האוויר בתוך החדר גם כשהדלת נשארת פתוחה, כדי שהמכשיר יעבוד ביעילות מרבית. הסימון אינו חלק מההסכם ואינו מחייב בתשלום: נחזור אליכם עם הצעת מחיר.</small></span></label></div>' : '') +
+    '<div class="card"><h2>חתימה</h2>' +
     '<label class="f"><span>שם מלא של החותם</span><input class="in" name="name" autocomplete="name" required></label>' +
     '<label class="f"><span>תפקיד בחברה</span><input class="in" name="role" autocomplete="organization-title" required></label>' +
     '<label class="f"><span>מספר תעודת זהות (רשות)</span><input class="in" name="id_number" inputmode="numeric" dir="ltr"></label>' +
@@ -222,6 +233,7 @@ function render() {
     '<div id="err"></div><button type="submit" class="btn primary">חתימה על ההסכם</button>' +
     (C.lessee_email ? '<p class="muted small" style="margin:6px 0 0">בסיום יישלח עותק חתום לדוא"ל ' + esc(C.lessee_email) + '.</p>' : '') + '</div></form>';
   $('app').innerHTML = h;
+  if ($('sf').elements.curtain) $('sf').elements.curtain.onchange = function () { CURTAIN = this.checked; };
   if ($('editFill')) $('editFill').onclick = renderFill;
   var F = C.fields || {}, sf = $('sf');
   if (F.filler_name && sf) { sf.elements.name.value = F.filler_name; if (F.filler_role) sf.elements.role.value = F.filler_role; }
@@ -263,7 +275,7 @@ document.addEventListener('submit', function (e) {
   if (!SIG.has) { showErr('יש לחתום בתיבת החתימה.'); return; }
   if (!f.elements.agree.checked) { showErr('יש לסמן שקראת ואישרת את ההסכם.'); return; }
   $('progText').textContent = 'החתימה נשלחת...'; $('progress').className = 'progress';
-  rpc('contractSign', [TOKEN, { name: name, role: f.elements.role.value, id_number: f.elements.id_number.value, agree: true, signature: SIG.c.toDataURL('image/png'), seen: C.seen }], function (r) {
+  rpc('contractSign', [TOKEN, { name: name, role: f.elements.role.value, id_number: f.elements.id_number.value, agree: true, curtain: !!(f.elements.curtain && f.elements.curtain.checked), signature: SIG.c.toDataURL('image/png'), seen: C.seen }], function (r) {
     $('progress').className = 'progress hidden';
     if (r && r.error === 'signed') { fail(r.message, 'ההסכם כבר נחתם'); return; }
     if (r && r.error === 'changed') {

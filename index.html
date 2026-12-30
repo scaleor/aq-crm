@@ -1466,7 +1466,7 @@ function busy(on, text) { $('busyText').textContent = text || 'השמירה מת
 /* כל קריאה לשרת: POST אחד ל-Apps Script עם text/plain (בקשה פשוטה, בלי preflight), בלי עוגיות.
    קריאות שרק קוראות נתונים מקבלות ניסיון חוזר אחד בשגיאת רשת. כתיבה לא נשלחת פעמיים. */
 /* מספר הגרסה של הדף. עולה בכל פריסה, יחד עם APP_VERSION ב-Code.gs. שרת חדש יותר מציג באנר רענון. */
-var APP_VERSION = 50;
+var APP_VERSION = 51;
 function versionCheck(v) {
   if (!v || Number(v) <= APP_VERSION || $('vbanner').innerHTML) return;
   $('vbanner').innerHTML = '<div class="vbanner" role="status">קיימת גרסה חדשה של המערכת. יש לרענן כדי להמשיך לעבוד עם הגרסה העדכנית. <button class="btn sm dark" data-a="hardReload">רענון</button></div>';
@@ -4442,7 +4442,7 @@ function contractsSection(c) {
   return h + list.map(function (k) {
     var lines = k.lines || [], units = lines.reduce(function (a, l) { return a + Number(l.qty || 0); }, 0);
     var h2 = '<div class="card" style="margin-top:8px"><div class="line"><h3>' + (k.ct_type === 'רכישה' ? 'חוזה רכישה' : 'חוזה שכירות') + ' · ' + esc(k.id) + '</h3>' + chip(k.status) + (k.archived_at ? chip('בארכיון') : '') + '</div>' +
-      '<div class="meta">' + units + ' יחידות' + (k.sites && k.sites.length > 1 ? ' ב-' + k.sites.length + ' אתרים (נספח ב\')' : '') + (k.monthly_total ? ' · <b>' + ctMoney(k.monthly_total) + ' ₪ לחודש</b> + מע"מ · ' + esc(k.term_months) + (k.renew_months ? '+' + esc(k.renew_months) : '') + ' חודשים' + (String(k.deposit_months) === '0' ? ' · ללא פיקדון' : k.deposit_months ? ' · פיקדון ' + esc(k.deposit_months) + ' חודשים' : '') : '') + (k.purchase_total ? ' · קנייה <b>' + ctMoney(k.purchase_total) + ' ₪</b> + מע"מ' : '') + '</div>' +
+      '<div class="meta">' + units + ' יחידות' + (k.sites && k.sites.length > 1 ? ' ב-' + k.sites.length + ' אתרים (נספח ב\')' : '') + (k.monthly_total ? ' · <b>' + ctMoney(k.monthly_total) + ' ₪ לחודש</b> + מע"מ · ' + esc(k.term_months) + (k.renew_months ? '+' + esc(k.renew_months) : '') + ' חודשים' + (k.start_date === 'sign-exit30' ? ' · יציאה ב-30 יום' : '') + (String(k.deposit_months) === '0' ? ' · ללא פיקדון' : k.deposit_months ? ' · פיקדון ' + esc(k.deposit_months) + ' חודשים' : '') : '') + (k.purchase_total ? ' · קנייה <b>' + ctMoney(k.purchase_total) + ' ₪</b> + מע"מ' : '') + '</div>' +
       '<div class="meta">' + lines.map(function (l) { return esc(l.product_name) + ' × ' + l.qty + ' (' + ctMoney(l.unit_price) + ' ₪' + (l.model === 'קנייה' ? '' : ' לחודש') + ')'; }).join(' · ') + '</div>' +
       (k.needs_approval && k.status !== 'נחתם' ? '<div class="note-box small" style="margin-top:6px"><b>מתחת למחירון:</b> ' + esc(k.approval_note) + (k.approved_by ? '<br>אושר על ידי ' + esc(k.approved_by) : '') + '</div>' : '') +
       (k.status === 'נחתם' ? '<div class="meta">' + (k.sign_method === 'ידני' ? 'נחתם ידנית' : 'נחתם') + ' ב-' + esc(fmtDate(k.signed_at)) + ' על ידי ' + esc(k.signer_name) + (k.signer_role ? ', ' + esc(k.signer_role) : '') + (k.sign_method === 'ידני' ? '. הסריקה ברשימת המסמכים.' : '. ה-PDF ברשימת המסמכים.') + '</div>' : '') +
@@ -4538,6 +4538,7 @@ function ctForm(k, type) {
       '<label class="check"><input type="checkbox" name="deposit_on" value="1" data-i="ctCalc"' + (String(k.deposit_months) === '0' ? '' : ' checked') + '><span><b>כולל פיקדון</b>: הלקוח משלם מראש כמה חודשי שכירות, והם מקוזזים מהחודשים האחרונים</span></label>' +
       '<div class="cols" id="ctDepBox"><label class="f"><span>מספר חודשי פיקדון</span><input class="in" type="number" min="1" max="12" name="deposit_months" data-i="ctCalcIn" value="' + esc(k.deposit_months && k.deposit_months !== '0' ? k.deposit_months : 3) + '"></label></div>' +
       '<label class="check"><input type="checkbox" name="end_review" value="1"' + (k.end_review === 'on' ? ' checked' : '') + '><span><b>בדיקת הציוד בסוף התקופה</b>: סעיף שלפיו בסוף התקופה בודקים את הציוד, ואחרי הבדיקה מסכימים בכתב על שנה נוספת או על החלפה והסכם חדש</span></label>' +
+      (S.me.role === 'מנהל' || k.start_date === 'sign-exit30' ? '<label class="check"><input type="checkbox" name="exit30" value="1"' + (k.start_date === 'sign-exit30' ? ' checked' : '') + (S.me.role === 'מנהל' ? '' : ' disabled') + '><span><b>יציאה בהודעה של 30 יום</b>: סעיף שלפיו הלקוח רשאי לסיים את החוזה בכל עת, בהודעה בכתב של 30 יום מראש, בלי תשלום על יתרת התקופה. מוסיפים רק לבקשת הלקוח</span></label>' : '') +
       '<label class="check"><input type="checkbox" name="svc_prices" value="1"' + (k.svc_prices === 'on' || k.svc_prices === 'case' ? ' checked' : '') + '><span><b>מחירון שירות למקרים חריגים בנספח SagolOdor</b> (טיפול מחוץ לתחזוקה הקבועה, עקב תפעול לקוי של השוכר): ביקור טכנאי 500 ₪, החלפת מסננים 500 ₪, החלפת נורת UV 2,500 ₪. בלי הסימון: "יתומחרו בנפרד"</span></label>' +
       '<h3>נספח א\': שימוש ואיש קשר לתיאום</h3><div class="cols">' + inp('usage', 'השימוש המוסכם בציוד') + inp('contact_name', 'איש קשר לתיאום') + inp('contact_phone', 'טלפון איש הקשר', false, ' dir="ltr" type="tel"') +
       inp('contact_email', 'דוא"ל איש הקשר', false, ' dir="ltr" type="email"') + inp('perf_req', 'דרישות ביצועים או התאמה שהוסכמו (אם יש)') + '</div>') +
@@ -4566,6 +4567,7 @@ function ctCollect(form) {
     o.term_months = f.term_months.value; o.multi_site = f.multi_site.checked;
     o.deposit_on = !!f.deposit_on.checked; o.deposit_months = f.deposit_on.checked ? f.deposit_months.value : '';
     o.end_review = !!(f.end_review && f.end_review.checked);
+    o.exit30 = !!(f.exit30 && f.exit30.checked);
     o.svc_prices = !!(f.svc_prices && f.svc_prices.checked);
     ['usage', 'perf_req', 'contact_name', 'contact_phone', 'contact_email'].forEach(function (n) { o[n] = f[n].value; });
   }

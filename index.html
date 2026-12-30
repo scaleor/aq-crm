@@ -1466,7 +1466,7 @@ function busy(on, text) { $('busyText').textContent = text || 'השמירה מת
 /* כל קריאה לשרת: POST אחד ל-Apps Script עם text/plain (בקשה פשוטה, בלי preflight), בלי עוגיות.
    קריאות שרק קוראות נתונים מקבלות ניסיון חוזר אחד בשגיאת רשת. כתיבה לא נשלחת פעמיים. */
 /* מספר הגרסה של הדף. עולה בכל פריסה, יחד עם APP_VERSION ב-Code.gs. שרת חדש יותר מציג באנר רענון. */
-var APP_VERSION = 48;
+var APP_VERSION = 49;
 function versionCheck(v) {
   if (!v || Number(v) <= APP_VERSION || $('vbanner').innerHTML) return;
   $('vbanner').innerHTML = '<div class="vbanner" role="status">קיימת גרסה חדשה של המערכת. יש לרענן כדי להמשיך לעבוד עם הגרסה העדכנית. <button class="btn sm dark" data-a="hardReload">רענון</button></div>';
@@ -4533,12 +4533,12 @@ function ctForm(k, type) {
     (sale ? '<label class="f"><span>תנאי תשלום</span><input class="in" name="payment_terms" value="' + esc(k.payment_terms || 'תשלום מלא במועד התקנת הציוד') + '"></label>' +
       '<label class="f"><span>אחריות (חודשים)</span><input class="in" type="number" min="0" max="120" name="warranty_months" value="' + esc(k.warranty_months || 12) + '"></label></div>'
     : '<label class="f"><span>תקופת התקשרות</span><select class="in" name="term_months" data-i="ctCalcIn">' + (M.terms || [60, 36]).concat(['36+24']).map(function (t) { var cur = k.renew_months ? '36+24' : String(k.term_months || (M.terms || [60])[0]); return '<option value="' + t + '"' + (String(t) === cur ? ' selected' : '') + '>' + (t === '36+24' ? '36 חודשים + הארכה אוטומטית של 24 (3+2)' : t + ' חודשים') + '</option>'; }).join('') + '</select></label>' +
-      '<label class="f"><span>תחילת התקופה</span><input class="in" type="date" name="start_date" value="' + esc(k.start_date || '') + '"><small class="muted">ריק: מיום התקנת הציוד</small></label></div>' +
+      '<label class="f"><span>תחילת התקופה</span><input class="in" value="מועד חתימת ההסכם" disabled></label></div>' +
       '<label class="check"><input type="checkbox" name="multi_site" value="1" data-i="ctCalc"' + (k.multi_site ? ' checked' : '') + '><span>ההתקנה בכמה מיקומים (מחירון "כמה מיקומים")</span></label>' +
       '<label class="check"><input type="checkbox" name="deposit_on" value="1" data-i="ctCalc"' + (String(k.deposit_months) === '0' ? '' : ' checked') + '><span><b>כולל פיקדון</b>: הלקוח משלם מראש כמה חודשי שכירות, והם מקוזזים מהחודשים האחרונים</span></label>' +
       '<div class="cols" id="ctDepBox"><label class="f"><span>מספר חודשי פיקדון</span><input class="in" type="number" min="1" max="12" name="deposit_months" data-i="ctCalcIn" value="' + esc(k.deposit_months && k.deposit_months !== '0' ? k.deposit_months : 3) + '"></label></div>' +
       '<label class="check"><input type="checkbox" name="end_review" value="1"' + (k.end_review === 'on' ? ' checked' : '') + '><span><b>בדיקת הציוד בסוף התקופה</b>: סעיף שלפיו בסוף התקופה בודקים את הציוד, ואחרי הבדיקה מסכימים בכתב על שנה נוספת או על החלפה והסכם חדש</span></label>' +
-      '<label class="check"><input type="checkbox" name="svc_prices" value="1"' + (k.svc_prices === 'on' ? ' checked' : '') + '><span><b>מחירון שירות בנספח SagolOdor</b>: ביקור טכנאי 500 ₪, החלפת מסננים 500 ₪, החלפת נורת UV 2,500 ₪. בלי הסימון: "יתומחרו בנפרד"</span></label>' +
+      '<label class="check"><input type="checkbox" name="svc_prices" value="1"' + (k.svc_prices === 'on' || k.svc_prices === 'case' ? ' checked' : '') + '><span><b>מחירון שירות למקרים חריגים בנספח SagolOdor</b> (טיפול מחוץ לתחזוקה הקבועה, עקב תפעול לקוי של השוכר): ביקור טכנאי 500 ₪, החלפת מסננים 500 ₪, החלפת נורת UV 2,500 ₪. בלי הסימון: "יתומחרו בנפרד"</span></label>' +
       '<h3>נספח א\': שימוש ואיש קשר לתיאום</h3><div class="cols">' + inp('usage', 'השימוש המוסכם בציוד') + inp('contact_name', 'איש קשר לתיאום') + inp('contact_phone', 'טלפון איש הקשר', false, ' dir="ltr" type="tel"') +
       inp('contact_email', 'דוא"ל איש הקשר', false, ' dir="ltr" type="email"') + inp('perf_req', 'דרישות ביצועים או התאמה שהוסכמו (אם יש)') + '</div>') +
     '<h3>טבלת הציוד</h3>' +
@@ -4563,7 +4563,7 @@ function ctCollect(form) {
   if (f.ct_multi && f.ct_multi.checked) { o.site_ids = ctSelSites(); o.site_id = ''; o.install_address = ''; }
   if (sale) { o.payment_terms = f.payment_terms.value; o.warranty_months = f.warranty_months.value; }
   else {
-    o.term_months = f.term_months.value; o.start_date = f.start_date.value; o.multi_site = f.multi_site.checked;
+    o.term_months = f.term_months.value; o.multi_site = f.multi_site.checked;
     o.deposit_on = !!f.deposit_on.checked; o.deposit_months = f.deposit_on.checked ? f.deposit_months.value : '';
     o.end_review = !!(f.end_review && f.end_review.checked);
     o.svc_prices = !!(f.svc_prices && f.svc_prices.checked);

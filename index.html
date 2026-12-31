@@ -1466,7 +1466,7 @@ function busy(on, text) { $('busyText').textContent = text || 'השמירה מת
 /* כל קריאה לשרת: POST אחד ל-Apps Script עם text/plain (בקשה פשוטה, בלי preflight), בלי עוגיות.
    קריאות שרק קוראות נתונים מקבלות ניסיון חוזר אחד בשגיאת רשת. כתיבה לא נשלחת פעמיים. */
 /* מספר הגרסה של הדף. עולה בכל פריסה, יחד עם APP_VERSION ב-Code.gs. שרת חדש יותר מציג באנר רענון. */
-var APP_VERSION = 51;
+var APP_VERSION = 52;
 function versionCheck(v) {
   if (!v || Number(v) <= APP_VERSION || $('vbanner').innerHTML) return;
   $('vbanner').innerHTML = '<div class="vbanner" role="status">קיימת גרסה חדשה של המערכת. יש לרענן כדי להמשיך לעבוד עם הגרסה העדכנית. <button class="btn sm dark" data-a="hardReload">רענון</button></div>';
@@ -4508,9 +4508,6 @@ function ctForm(k, type) {
     install_address: (multiOn ? '' : k.install_address) || [s0.street, s0.city].filter(Boolean).join(', ')
   };
   var lines = k.lines && k.lines.length ? k.lines : [{}];
-  /* סבב 28: הלקוח משלים את הפרטים בקישור (ברירת מחדל ללקוח שנפתח מ"חוזה חדש ← לקוח חדש") */
-  var fillOn = k.id ? k.fill_by_customer === 'כן' : !!S.ctNewFill;
-  S.ctNewFill = false;
   /* סבב 28: הנחה מיוחדת (מחיר מקורי ליד המחיר בחוזה) */
   var discL = lines.filter(function (l) { return Number(l.orig_price) > 0; })[0];
   S.ctDisc = !!discL;
@@ -4522,14 +4519,14 @@ function ctForm(k, type) {
   var who = sale ? 'הרוכש' : 'השוכר';
   openModal('<h2>' + (k.id ? 'עריכת ' : '') + (sale ? 'חוזה רכישה' : 'חוזה שכירות') + (k.id ? ' ' + esc(k.id) : ' חדש') + '</h2><p class="muted small" style="margin-top:-6px">ממלאים את הפרטים והטבלה, והלקוח מקבל קישור לחתימה.' + (k.status === 'נשלח ללקוח' ? ' <b>החוזה כבר נשלח: הקישור שנשלח ימשיך לעבוד, והלקוח יראה בו את הנוסח המעודכן.</b>' : '') + '</p>' +
     '<form data-form="ct" data-id="' + esc(k.id || '') + '" data-base="' + esc(k.id ? k.rev || '' : '') + '" data-type="' + (sale ? 'רכישה' : 'שכירות') + '" autocomplete="off">' +
-    '<label class="check"><input type="checkbox" name="fill_by_customer" value="1"' + (fillOn ? ' checked' : '') + '><span><b>הלקוח ישלים את הפרטים בקישור</b>: מספיק למלא שם. לפני החתימה הלקוח ממלא ח.פ., כתובת, אתר התקנה ואיש קשר, והפרטים נכנסים לכרטיס הלקוח.</span></label>' +
-    '<h3>פרטי ' + who + '</h3><div class="cols">' + inp('lessee_name', 'שם ' + who + ' (כמו ברשם)', true) + inp('lessee_tax_id', 'ח.פ. / ע.מ.', true, ' dir="ltr" inputmode="numeric"') +
-    inp('lessee_address', 'כתובת', true) + inp('lessee_phone', 'טלפון', false, ' dir="ltr" type="tel"') + inp('lessee_email', 'דוא"ל (רשות, לעותק החתום)', false, ' dir="ltr" type="email"') + '</div>' +
+    '<div class="card soft"><b>הלקוח ממלא ומאשר את הפרטים שלו בקישור</b>, לפני החתימה: שם החברה, ח.פ., כתובת, אתר התקנה ואיש קשר. חובה למלא כאן רק שם, מכשירים ומחיר. אחרי החתימה הכול מתעדכן לבד בכרטיס הלקוח, במחירים ובמכשירים. רק לחוזה מודפס יש למלא כאן את כל הפרטים.</div>' +
+    '<h3>פרטי ' + who + '</h3><div class="cols">' + inp('lessee_name', 'שם ' + who + ' (כמו ברשם)', true) + inp('lessee_tax_id', 'ח.פ. / ע.מ.', false, ' dir="ltr" inputmode="numeric"') +
+    inp('lessee_address', 'כתובת', false) + inp('lessee_phone', 'טלפון', false, ' dir="ltr" type="tel"') + inp('lessee_email', 'דוא"ל (רשות, לעותק החתום)', false, ' dir="ltr" type="email"') + '</div>' +
     '<h3>' + (sale ? 'אתר ההתקנה ותנאים' : 'אתר ההתקנה ותקופה') + '</h3>' +
     (multiOk ? '<label class="check"><input type="checkbox" name="ct_multi" value="1" data-i="ctMulti"' + (multiOn ? ' checked' : '') + '><span><b>כמה סניפים (נספח ב\')</b>: רשימת האתרים והציוד בכל אתר נכנסת לחוזה</span></label><div id="ctSitesBox" class="' + (multiOn ? '' : 'hidden') + '">' + ctSitesBoxHtml(kSites) + '</div>' : '') +
     '<div class="cols ct-single' + (multiOn ? ' hidden' : '') + '">' +
     '<label class="f"><span>סניף</span><select class="in" name="site_id" data-i="ctSite"><option value="">ללא</option>' + sites.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === site ? ' selected' : '') + '>' + esc(siteLabel(s)) + '</option>'; }).join('') + '</select></label>' +
-    inp('install_address', 'אתר/י התקנת הציוד', true) + '</div><div class="cols">' +
+    inp('install_address', 'אתר/י התקנת הציוד', false) + '</div><div class="cols">' +
     (sale ? '<label class="f"><span>תנאי תשלום</span><input class="in" name="payment_terms" value="' + esc(k.payment_terms || 'תשלום מלא במועד התקנת הציוד') + '"></label>' +
       '<label class="f"><span>אחריות (חודשים)</span><input class="in" type="number" min="0" max="120" name="warranty_months" value="' + esc(k.warranty_months || 12) + '"></label></div>'
     : '<label class="f"><span>תקופת התקשרות</span><select class="in" name="term_months" data-i="ctCalcIn">' + (M.terms || [60, 36]).concat(['36+24']).map(function (t) { var cur = k.renew_months ? '36+24' : String(k.term_months || (M.terms || [60])[0]); return '<option value="' + t + '"' + (String(t) === cur ? ' selected' : '') + '>' + (t === '36+24' ? '36 חודשים + הארכה אוטומטית של 24 (3+2)' : t + ' חודשים') + '</option>'; }).join('') + '</select></label>' +
@@ -4559,7 +4556,7 @@ function ctCollect(form) {
     if (form.elements.ct_disc && form.elements.ct_disc.checked && String(q('c_orig')).trim()) { ln.orig_price = q('c_orig'); ln.disc_via = form.elements.disc_via.value.trim(); }
     lines.push(ln);
   });
-  var o = { customer_id: S.cid, fill_by_customer: !!(f.fill_by_customer && f.fill_by_customer.checked), ct_type: sale ? 'רכישה' : 'שכירות', site_id: f.site_id.value, lessee_name: f.lessee_name.value, lessee_tax_id: f.lessee_tax_id.value, lessee_address: f.lessee_address.value,
+  var o = { customer_id: S.cid, fill_by_customer: true, ct_type: sale ? 'רכישה' : 'שכירות', site_id: f.site_id.value, lessee_name: f.lessee_name.value, lessee_tax_id: f.lessee_tax_id.value, lessee_address: f.lessee_address.value,
     lessee_phone: f.lessee_phone.value, lessee_email: f.lessee_email.value, install_address: f.install_address.value, lines: lines };
   if (f.ct_multi && f.ct_multi.checked) { o.site_ids = ctSelSites(); o.site_id = ''; o.install_address = ''; }
   if (sale) { o.payment_terms = f.payment_terms.value; o.warranty_months = f.warranty_months.value; }
@@ -5680,7 +5677,7 @@ document.addEventListener('submit', function (e) {
       var mk = function (force) {
         return api('createCustomer', { kind: 'regular', customer: { display_name: nn, main_phone: np, main_email: ne, status: 'ניסיון' }, sites: [{}], force: !!force }).then(function (r) {
           return boot(true).then(function () {
-            busy(false); closeModal(); S.ctAll = null; S.ctNewFill = true;
+            busy(false); closeModal(); S.ctAll = null;
             openCustomer(r.customer_id, 'docs');
             var go3 = function () { if (S.cid === r.customer_id && byId('Customers', r.customer_id)) ctForm(null, 'שכירות'); };
             var p1 = S.loading && S.loading[r.customer_id];

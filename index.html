@@ -1555,7 +1555,7 @@ function busy(on, text) { $('busyText').textContent = text || 'השמירה מת
 /* כל קריאה לשרת: POST אחד ל-Apps Script עם text/plain (בקשה פשוטה, בלי preflight), בלי עוגיות.
    קריאות שרק קוראות נתונים מקבלות ניסיון חוזר אחד בשגיאת רשת. כתיבה לא נשלחת פעמיים. */
 /* מספר הגרסה של הדף. עולה בכל פריסה, יחד עם APP_VERSION ב-Code.gs. שרת חדש יותר מציג באנר רענון. */
-var APP_VERSION = 56;
+var APP_VERSION = 57;
 function versionCheck(v) {
   if (!v || Number(v) <= APP_VERSION || $('vbanner').innerHTML) return;
   $('vbanner').innerHTML = '<div class="vbanner" role="status">קיימת גרסה חדשה של המערכת. יש לרענן כדי להמשיך לעבוד עם הגרסה העדכנית. <button class="btn sm dark" data-a="hardReload">רענון</button></div>';
@@ -1591,7 +1591,7 @@ function gs(fn) {
   var read = fn === 'authConfig' || fn === 'inviteLoad' || fn === 'resetLoad' || (fn === 'api' && READ_ACTIONS.indexOf(args[1]) >= 0 && args[1] !== 'logout');
   return call(fn, args, { retry: read, timeout: fn === 'api' && args[1] === 'exportAll' ? 90000 : 45000 });
 }
-var VIEW_WRITE = ['save', 'createCustomer', 'createJob', 'createJobs', 'newJobLink', 'cancelJob', 'cancelJobLink', 'contractSave', 'contractSend', 'contractCancel', 'contractApprove', 'contractSample', 'contractSettings', 'contractPay', 'sendDocs', 'archive', 'deleteRequest', 'docUploadStart', 'techPortal', 'siteFormCreate', 'jobAssign', 'jobOfficeOpen', 'convertCustomer'];
+var VIEW_WRITE = ['save', 'createCustomer', 'createJob', 'createJobs', 'newJobLink', 'cancelJob', 'cancelJobLink', 'contractSave', 'contractSend', 'contractCancel', 'contractApprove', 'contractSample', 'contractSettings', 'contractPay', 'contractGuide', 'sendDocs', 'archive', 'deleteRequest', 'docUploadStart', 'techPortal', 'siteFormCreate', 'jobAssign', 'jobOfficeOpen', 'convertCustomer'];
 var READ_ACTIONS = ['ctSeen', 'boot', 'customer', 'drill', 'history', 'listUsers', 'activeUsers', 'getDocFile', 'exportAll', 'changes', 'ping', 'logout', 'drafts', 'draftLoad', 'geocode', 'draftSave', 'draftDelete'];
 /* ---------- זכור אותי: טוקן ארוך טווח במכשיר הזה, רק אם סומן בכניסה ---------- */
 function remGet() { try { var r = JSON.parse(load('aq_rem') || 'null'); return r && /^[a-f0-9]{64}$/.test(r.t) ? r : null; } catch (e) { return null; } }
@@ -4593,7 +4593,9 @@ function contractsSection(c) {
       (k.payment_terms === 'blender36' ? '<div class="meta">נספח תשלום, בלנדר פיי: כלול בחוזה</div>' : k.pay_status === 'נחתם' ? '<div class="meta">נספח תשלום, בלנדר פיי: נחתם ב-' + esc(fmtDate(k.pay_signed_at)) + ' על ידי ' + esc(k.pay_signer) + '. ה-PDF ברשימת המסמכים.</div>' :
         k.pay_status === 'נשלח' ? '<div class="meta">נספח תשלום, בלנדר פיי: נשלח ב-' + esc(fmtDate(k.pay_sent_at)) + (k.pay_viewed_at ? ' · נפתח ב-' + esc(fmtDate(k.pay_viewed_at)) : ' · טרם נפתח') + (k.pay_active ? '' : ' · <b>הקישור פג</b>') + '</div>' :
         k.payment_terms === 'blender36s' ? '<div class="meta">נספח תשלום, בלנדר פיי: ' + (k.status === 'נחתם' ? '<b>טרם נשלח</b>' : 'יישלח בנפרד, לאחר החתימה') + '</div>' : '') +
+      (k.guide_fit ? '<div class="meta">מדריך תחזוקה SagolOdor: ' + (k.guide_to ? 'נשלח ב-' + esc(fmtDate(k.guide_at)) + ' אל <bdi dir="ltr">' + esc(String(k.guide_to).split(',').join(', ')) + '</bdi>' : 'טרם נשלח') + '</div>' : '') +
       '<div class="row end" style="margin-top:8px;gap:8px;flex-wrap:wrap">';
+    if (k.guide_fit && S.me.role !== 'סוכן' && !S.perm.view) h2 += '<button class="btn sm" data-a="ctGuide" data-id="' + esc(k.id) + '">מדריך תחזוקה</button>';
     if (k.pay_can && S.me.role !== 'סוכן' && !S.perm.view) h2 += '<button class="btn' + (k.payment_terms === 'blender36s' ? ' primary' : '') + ' sm" data-a="ctPay" data-id="' + esc(k.id) + '">' + (k.pay_status === 'נשלח' ? 'קישור לנספח התשלום' : 'שליחת נספח תשלום') + '</button>' + (k.pay_status === 'נשלח' ? '<button class="btn sm" data-a="ctPayX" data-id="' + esc(k.id) + '">ביטול הנספח</button>' : '');
     if (k.status === 'ממתין לאישור מנהל' && S.me.role === 'מנהל') h2 += '<button class="btn primary sm" data-a="ctApprove" data-id="' + esc(k.id) + '">אישור המחיר</button>';
     if (['טיוטה', 'מאושר לשליחה'].indexOf(k.status) >= 0) h2 += '<button class="btn primary sm" data-a="ctSend" data-id="' + esc(k.id) + '">שליחה ללקוח</button>';
@@ -4866,6 +4868,7 @@ VIEWS.contracts = function () {
     '<label class="f" style="max-width:320px"><span>הנחה מותרת מתחת למחירון ללא אישור (%)</span><input class="in" type="number" min="0" max="100" step="0.5" name="max_disc" value="' + esc(A.maxDisc) + '"><small class="muted">הנחה גדולה יותר תגיע אליך לאישור לפני שהחוזה יוצא ללקוח.</small></label>' +
     '<label class="check"><input type="checkbox" name="rent_ok" value="1"' + (A.rentOk ? ' checked' : '') + '><span><b>נוסח חוזה השכירות אושר לשימוש</b><br><span class="muted small">עד הסימון אפשר להכין טיוטות, אבל לא לשלוח ללקוח.</span></span></label>' +
     '<label class="check"><input type="checkbox" name="purchase_ok" value="1"' + (A.purchaseOk ? ' checked' : '') + '><span><b>נוסח חוזה הרכישה אושר לשימוש</b><br><span class="muted small">עד הסימון אפשר להכין טיוטות, אבל לא לשלוח ללקוח.</span></span></label>' +
+    '<label class="check"><input type="checkbox" name="guide_auto" value="1"' + (A.guideAuto !== false ? ' checked' : '') + '><span><b>שליחת מדריך תחזוקה אוטומטית לאחר חתימה</b><br><span class="muted small">חוזה עם SagolOdor: המדריך נשלח במייל לכל אנשי הקשר של הלקוח. שבת וחג: ביום העבודה הבא.</span></span></label>' +
     '<div class="cols"><label class="f"><span>בלנדר פיי: שם משפטי מלא</span><input class="in" name="blender_name" value="' + esc(String(A.blender || '').split(', ח.פ. ')[0]) + '"></label><label class="f"><span>בלנדר פיי: ח.פ.</span><input class="in" name="blender_id" inputmode="numeric" dir="ltr" value="' + esc(String(A.blender || '').split(', ח.פ. ')[1] || '') + '"></label></div><p class="muted small" style="margin-top:-6px">מופיע בנספח התשלום. ללא שני הפרטים לא ניתן לשלוח נספח ללקוח.</p>' +
     '<div id="ctSetErr"></div><button class="btn primary" type="submit">שמירה</button></form></details>';
   if (!A.rentOk || !A.purchaseOk) h += '<div class="note-box">' + (!A.rentOk && !A.purchaseOk ? 'נוסח שני החוזים ממתין לאישור' : !A.rentOk ? 'נוסח חוזה השכירות ממתין לאישור' : 'נוסח חוזה הרכישה ממתין לאישור') + '. אפשר להכין טיוטות, ושליחה ללקוח תיפתח אחרי שמנהל יסמן שהנוסח אושר.</div>';
@@ -5256,6 +5259,23 @@ var ACT = {
     if (k && S.ctLinks && S.ctLinks[id] && k.link_active) return ctLinkModal(k, S.ctLinks[id]);
     busy(true, 'הקישור נוצר...');
     api('contractSend', { id: id }).then(function (r) { busy(false); ctAfter(r, S.cid); }).catch(function (e) { busy(false); toast(errText(e), true); });
+  },
+  /* סבב 73: מדריך תחזוקה: מייל לכל אנשי הקשר, וקישור וואטסאפ למי שיש לו טלפון */
+  ctGuide: function (el) {
+    var k = ctFind(el.dataset.id), url = location.origin + location.pathname.replace(/[^\/]*$/, '') + 'sagolodor-guide.pdf';
+    if (!k) return;
+    var L = rows('Contacts').filter(function (c) { return c.customer_id === k.customer_id && !c.archived_at; }), got = String(k.guide_to || '').split(','), seen = {};
+    var msg = 'שלום,\nמצורף מדריך קצר לתחזוקת מכשירי ה-SagolOdor: איך מנקים את המסנן, ומתי פונים אלינו.\n' + url;
+    openModal('<h2>מדריך תחזוקה SagolOdor</h2><p class="muted small" style="margin-top:-6px"><a href="' + esc(url) + '" target="_blank" rel="noopener">צפייה במדריך</a></p>' +
+      L.filter(function (c) { var x = c.full_name + intlDigits(c.phone); if (seen[x]) return false; seen[x] = 1; return true; }).map(function (c) {
+        var d = intlDigits(c.phone), m = String(c.email || '').trim().toLowerCase();
+        return '<div class="row" style="justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>' + esc(c.full_name) + '</b><br><span class="muted small">' + (m ? (got.indexOf(m) >= 0 ? 'קיבל במייל' : 'מייל: טרם נשלח') : 'אין כתובת מייל') + '</span></span>' +
+          (d ? '<a class="btn sm" href="https://wa.me/' + d + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">' + ICON.chat + ' וואטסאפ</a>' : '') + '</div>'; }).join('') +
+      '<div class="wiz-nav" style="flex-wrap:wrap;margin-top:12px"><button class="btn primary big" data-a="ctGuideGo" data-id="' + esc(k.id) + '">שליחה במייל למי שטרם קיבל</button><button class="btn big" data-a="close">סגירה</button></div>');
+  },
+  ctGuideGo: function (el) {
+    busy(true, 'המדריך נשלח...');
+    api('contractGuide', { id: el.dataset.id }).then(function (r) { busy(false); closeModal(); loadContracts(S.cid); toast(r.sent.length ? 'המדריך נשלח אל: ' + r.sent.join(', ') + (r.failed.length ? '. לא נשלח אל: ' + r.failed.join(', ') : '') : r.failed.length ? 'המדריך לא נשלח אל: ' + r.failed.join(', ') : r.had ? 'כל מי שיש לו כתובת מייל כבר קיבל את המדריך.' : 'אין איש קשר עם כתובת מייל. ניתן לשלוח בוואטסאפ.', !r.sent.length); }).catch(function (e) { busy(false); toast(errText(e), true); });
   },
   /* סבב 72: נספח תשלום בנפרד */
   ctPay: function (el) {
@@ -5852,8 +5872,8 @@ document.addEventListener('submit', function (e) {
       toast(r.mail === 'sent' ? 'המייל נשלח ל-' + mto + '. הקובץ נשמר גם במסמכי הלקוח.' : 'המייל לא נשלח (' + (r.mail === 'rest' ? 'שבת או חג' : 'שגיאה') + '). ניתן להוריד את הקובץ ולשלוח באופן עצמאי.', r.mail !== 'sent');
     }).catch(function (x) { busy(false); mErr(errText(x)); });
   } else if (kind === 'ctSet') {
-    api('contractSettings', { max_disc: Number(form.elements.max_disc.value), rent_ok: form.elements.rent_ok.checked, purchase_ok: form.elements.purchase_ok.checked, blender_name: form.elements.blender_name.value, blender_id: form.elements.blender_id.value }).then(function (r) {
-      S.ctAll.maxDisc = r.maxDisc; S.ctAll.purchaseOk = r.purchaseOk; S.ctAll.rentOk = r.rentOk; S.ctAll.blender = r.blender; if (S.ctMeta) { S.ctMeta.blender = r.blender; S.ctMeta.maxDisc = r.maxDisc; S.ctMeta.purchaseOk = r.purchaseOk; S.ctMeta.rentOk = r.rentOk; } S.ct = {}; toast('הגדרות החוזים נשמרו.'); renderKeepScroll();
+    api('contractSettings', { max_disc: Number(form.elements.max_disc.value), rent_ok: form.elements.rent_ok.checked, purchase_ok: form.elements.purchase_ok.checked, guide_auto: form.elements.guide_auto.checked, blender_name: form.elements.blender_name.value, blender_id: form.elements.blender_id.value }).then(function (r) {
+      S.ctAll.maxDisc = r.maxDisc; S.ctAll.purchaseOk = r.purchaseOk; S.ctAll.rentOk = r.rentOk; S.ctAll.blender = r.blender; S.ctAll.guideAuto = r.guideAuto; if (S.ctMeta) { S.ctMeta.blender = r.blender; S.ctMeta.maxDisc = r.maxDisc; S.ctMeta.purchaseOk = r.purchaseOk; S.ctMeta.rentOk = r.rentOk; } S.ct = {}; toast('הגדרות החוזים נשמרו.'); renderKeepScroll();
     }).catch(function (x) { $('ctSetErr').innerHTML = '<div class="err-box">' + esc(errText(x)) + '</div>'; });
   } else if (kind === 'ctPick') {
     if (form.elements.mode.value === 'new') {

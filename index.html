@@ -1555,7 +1555,7 @@ function busy(on, text) { $('busyText').textContent = text || 'השמירה מת
 /* כל קריאה לשרת: POST אחד ל-Apps Script עם text/plain (בקשה פשוטה, בלי preflight), בלי עוגיות.
    קריאות שרק קוראות נתונים מקבלות ניסיון חוזר אחד בשגיאת רשת. כתיבה לא נשלחת פעמיים. */
 /* מספר הגרסה של הדף. עולה בכל פריסה, יחד עם APP_VERSION ב-Code.gs. שרת חדש יותר מציג באנר רענון. */
-var APP_VERSION = 55;
+var APP_VERSION = 56;
 function versionCheck(v) {
   if (!v || Number(v) <= APP_VERSION || $('vbanner').innerHTML) return;
   $('vbanner').innerHTML = '<div class="vbanner" role="status">קיימת גרסה חדשה של המערכת. יש לרענן כדי להמשיך לעבוד עם הגרסה העדכנית. <button class="btn sm dark" data-a="hardReload">רענון</button></div>';
@@ -1591,7 +1591,7 @@ function gs(fn) {
   var read = fn === 'authConfig' || fn === 'inviteLoad' || fn === 'resetLoad' || (fn === 'api' && READ_ACTIONS.indexOf(args[1]) >= 0 && args[1] !== 'logout');
   return call(fn, args, { retry: read, timeout: fn === 'api' && args[1] === 'exportAll' ? 90000 : 45000 });
 }
-var VIEW_WRITE = ['save', 'createCustomer', 'createJob', 'createJobs', 'newJobLink', 'cancelJob', 'cancelJobLink', 'contractSave', 'contractSend', 'contractCancel', 'contractApprove', 'contractSample', 'contractSettings', 'sendDocs', 'archive', 'deleteRequest', 'docUploadStart', 'techPortal', 'siteFormCreate', 'jobAssign', 'jobOfficeOpen', 'convertCustomer'];
+var VIEW_WRITE = ['save', 'createCustomer', 'createJob', 'createJobs', 'newJobLink', 'cancelJob', 'cancelJobLink', 'contractSave', 'contractSend', 'contractCancel', 'contractApprove', 'contractSample', 'contractSettings', 'contractPay', 'sendDocs', 'archive', 'deleteRequest', 'docUploadStart', 'techPortal', 'siteFormCreate', 'jobAssign', 'jobOfficeOpen', 'convertCustomer'];
 var READ_ACTIONS = ['ctSeen', 'boot', 'customer', 'drill', 'history', 'listUsers', 'activeUsers', 'getDocFile', 'exportAll', 'changes', 'ping', 'logout', 'drafts', 'draftLoad', 'geocode', 'draftSave', 'draftDelete'];
 /* ---------- זכור אותי: טוקן ארוך טווח במכשיר הזה, רק אם סומן בכניסה ---------- */
 function remGet() { try { var r = JSON.parse(load('aq_rem') || 'null'); return r && /^[a-f0-9]{64}$/.test(r.t) ? r : null; } catch (e) { return null; } }
@@ -4590,7 +4590,11 @@ function contractsSection(c) {
       (k.needs_approval && k.status !== 'נחתם' ? '<div class="note-box small" style="margin-top:6px"><b>מתחת למחירון:</b> ' + esc(k.approval_note) + (k.approved_by ? '<br>אושר על ידי ' + esc(k.approved_by) : '') + '</div>' : '') +
       (k.status === 'נחתם' ? '<div class="meta">' + (k.sign_method === 'ידני' ? 'נחתם ידנית' : 'נחתם') + ' ב-' + esc(fmtDate(k.signed_at)) + ' על ידי ' + esc(k.signer_name) + (k.signer_role ? ', ' + esc(k.signer_role) : '') + (k.sign_method === 'ידני' ? '. הסריקה ברשימת המסמכים.' : '. ה-PDF ברשימת המסמכים.') + '</div>' : '') +
       (k.status === 'נשלח ללקוח' ? '<div class="meta">נשלח ב-' + esc(fmtDate(k.sent_at)) + (k.viewed_at ? ' · נפתח ב-' + esc(fmtDate(k.viewed_at)) : ' · עדיין לא נפתח') + (k.link_active ? '' : ' · <b>הקישור פג</b>') + '</div>' : '') +
+      (k.payment_terms === 'blender36' ? '<div class="meta">נספח תשלום, בלנדר פיי: כלול בחוזה</div>' : k.pay_status === 'נחתם' ? '<div class="meta">נספח תשלום, בלנדר פיי: נחתם ב-' + esc(fmtDate(k.pay_signed_at)) + ' על ידי ' + esc(k.pay_signer) + '. ה-PDF ברשימת המסמכים.</div>' :
+        k.pay_status === 'נשלח' ? '<div class="meta">נספח תשלום, בלנדר פיי: נשלח ב-' + esc(fmtDate(k.pay_sent_at)) + (k.pay_viewed_at ? ' · נפתח ב-' + esc(fmtDate(k.pay_viewed_at)) : ' · טרם נפתח') + (k.pay_active ? '' : ' · <b>הקישור פג</b>') + '</div>' :
+        k.payment_terms === 'blender36s' ? '<div class="meta">נספח תשלום, בלנדר פיי: ' + (k.status === 'נחתם' ? '<b>טרם נשלח</b>' : 'יישלח בנפרד, לאחר החתימה') + '</div>' : '') +
       '<div class="row end" style="margin-top:8px;gap:8px;flex-wrap:wrap">';
+    if (k.pay_can && S.me.role !== 'סוכן' && !S.perm.view) h2 += '<button class="btn' + (k.payment_terms === 'blender36s' ? ' primary' : '') + ' sm" data-a="ctPay" data-id="' + esc(k.id) + '">' + (k.pay_status === 'נשלח' ? 'קישור לנספח התשלום' : 'שליחת נספח תשלום') + '</button>' + (k.pay_status === 'נשלח' ? '<button class="btn sm" data-a="ctPayX" data-id="' + esc(k.id) + '">ביטול הנספח</button>' : '');
     if (k.status === 'ממתין לאישור מנהל' && S.me.role === 'מנהל') h2 += '<button class="btn primary sm" data-a="ctApprove" data-id="' + esc(k.id) + '">אישור המחיר</button>';
     if (['טיוטה', 'מאושר לשליחה'].indexOf(k.status) >= 0) h2 += '<button class="btn primary sm" data-a="ctSend" data-id="' + esc(k.id) + '">שליחה ללקוח</button>';
     if (k.status === 'נשלח ללקוח') h2 += '<button class="btn primary sm" data-a="ctSend" data-id="' + esc(k.id) + '">' + (S.ctLinks && S.ctLinks[k.id] ? 'הקישור לחתימה' : 'קישור חדש לחתימה') + '</button>';
@@ -4679,6 +4683,7 @@ function ctForm(k, type) {
       '<div class="cols" id="ctDepBox"><label class="f"><span>מספר חודשי פיקדון</span><input class="in" type="number" min="1" max="12" name="deposit_months" data-i="ctCalcIn" value="' + esc(k.deposit_months && k.deposit_months !== '0' ? k.deposit_months : 3) + '"></label></div>' +
       '<label class="check"><input type="checkbox" name="end_review" value="1"' + (k.end_review === 'on' ? ' checked' : '') + '><span><b>בדיקת הציוד בסוף התקופה</b>: סעיף שלפיו בסוף התקופה בודקים את הציוד, ואחרי הבדיקה מסכימים בכתב על שנה נוספת או על החלפה והסכם חדש</span></label>' +
       (S.me.role === 'מנהל' || k.start_date === 'sign-exit30' ? '<label class="check"><input type="checkbox" name="exit30" value="1"' + (k.start_date === 'sign-exit30' ? ' checked' : '') + (S.me.role === 'מנהל' ? '' : ' disabled') + '><span><b>יציאה בהודעה של 30 יום</b>: סעיף שלפיו הלקוח רשאי לסיים את החוזה בכל עת, בהודעה בכתב של 30 יום מראש, ללא תשלום על יתרת התקופה. מוסיפים רק לבקשת הלקוח</span></label>' : '') +
+      '<label class="f"><span>נספח תשלום, בלנדר פיי</span><select class="in" name="pay_annex" data-i="ctCalcIn">' + [['after', 'בנפרד, לאחר חתימת החוזה'], ['with', 'יחד עם החוזה, בחתימה אחת'], ['', 'ללא נספח: כל התשלומים בהוראת קבע']].map(function (x) { var cur = !k.id ? 'after' : ({ blender36: 'with', blender36s: 'after' })[k.payment_terms] || ''; return '<option value="' + x[0] + '"' + (x[0] === cur ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select><small class="muted" id="ctPayTxt"></small></label>' +
       '<label class="check"><input type="checkbox" name="svc_prices" value="1"' + (k.svc_prices === 'on' || k.svc_prices === 'case' ? ' checked' : '') + '><span><b>מחירון שירות למקרים חריגים בנספח SagolOdor</b> (טיפול מחוץ לתחזוקה הקבועה, עקב תפעול לקוי של השוכר): ביקור טכנאי 500 ₪, החלפת מסננים 500 ₪, החלפת נורת UV 2,500 ₪. ללא הסימון: "יתומחרו בנפרד"</span></label>' +
       '<h3>נספח א\': שימוש ואיש קשר לתיאום</h3><div class="cols">' + inp('usage', 'השימוש המוסכם בציוד') + inp('contact_name', 'איש קשר לתיאום') + inp('contact_phone', 'טלפון איש הקשר', false, ' dir="ltr" type="tel"') +
       inp('contact_email', 'דוא"ל איש הקשר', false, ' dir="ltr" type="email"') + inp('perf_req', 'דרישות ביצועים או התאמה שהוסכמו (אם יש)') + '</div>') +
@@ -4708,6 +4713,7 @@ function ctCollect(form) {
     o.deposit_on = !!f.deposit_on.checked; o.deposit_months = f.deposit_on.checked ? f.deposit_months.value : '';
     o.end_review = !!(f.end_review && f.end_review.checked);
     o.exit30 = !!(f.exit30 && f.exit30.checked);
+    o.pay_annex = f.pay_annex.value;
     o.svc_prices = !!(f.svc_prices && f.svc_prices.checked);
     ['usage', 'perf_req', 'contact_name', 'contact_phone', 'contact_email'].forEach(function (n) { o[n] = f[n].value; });
   }
@@ -4741,11 +4747,24 @@ function ctCalc() {
     else { hint.textContent = 'מחירון: ' + ctMoney(lp) + ' ₪' + (p && p !== lp ? ' (מחיר מותאם)' : ''); hint.className = 'c-hint muted'; }
   });
   var depOn = !sale && form.elements.deposit_on && form.elements.deposit_on.checked, depN = depOn ? Math.floor(Number(form.elements.deposit_months.value) || 0) : 0;
+  if (!sale && form.elements.pay_annex) {
+    var b60 = form.elements.term_months.value === '60', pv = form.elements.pay_annex.value; form.elements.pay_annex.disabled = !b60;
+    $('ctPayTxt').textContent = !b60 ? 'זמין רק בתקופת התקשרות של 60 חודשים.' : !pv ? '' : '36 תשלומים דרך בלנדר פיי + ' + (24 - depN) + ' בהוראת קבע' + (depN ? ' + ' + depN + ' מהפיקדון' : '') + '. ' + (pv === 'with' ? 'הלקוח חותם על החוזה ועל הנספח יחד.' : 'לאחר החתימה תופיע תזכורת לשליחת הנספח.') + (M.blender ? '' : ' לפני השליחה יש להזין בהגדרות חוזים את שם החברה והח.פ. של בלנדר פיי.');
+  }
   if ($('ctDepBox')) $('ctDepBox').classList.toggle('hidden', !depOn);
   $('ctTotal').innerHTML = (monthly ? '<div>סה"כ חודשי: <b>' + ctMoney(monthly) + ' ₪</b> + מע"מ</div>' : '') +
     (monthly && !sale ? (depOn ? (depN >= 1 && depN <= 12 ? '<div>פיקדון: ' + depN + ' חודשים = <b>' + ctMoney(monthly * depN) + ' ₪</b> + מע"מ</div>' : '<div style="color:var(--warm)">מספר חודשי הפיקדון צריך להיות בין 1 ל-12.</div>') : '<div class="muted">ללא פיקדון</div>') : '') + (buy ? '<div>סה"כ קנייה: <b>' + ctMoney(buy) + ' ₪</b> + מע"מ</div>' : '') + (!monthly && !buy ? '<span class="muted">בוחרים מכשיר, כמות ומחיר.</span>' : '') +
     ((sale ? !M.purchaseOk : !M.rentOk) ? '<div class="small" style="margin-top:6px">נוסח החוזה עדיין לא אושר לשימוש: אפשר לשמור טיוטה, אבל לא לשלוח ללקוח.</div>' : '') +
     (low ? '<div class="small" style="margin-top:6px;color:var(--red)">יש מחיר מתחת למחירון: ' + (S.me.role === 'מנהל' ? 'כמנהל, החוזה יישלח ויירשם שאישרת.' : 'החוזה יישלח למנהל לאישור לפני שהלקוח יקבל אותו.') + '</div>' : '');
+}
+function ctPayModal(k, link) {
+  var c = byId('Customers', k.customer_id) || {}, d = intlDigits(k.lessee_phone || c.main_phone);
+  S.payCur = k;
+  var msg = 'שלום רב,\nבהמשך לחתימה על ההסכם, מצורף נספח התשלום של Air-Qualitee לעיון ולחתימה דיגיטלית:\n' + link + '\nהקישור אישי ותקף 30 ימים.';
+  openModal('<h2>נספח התשלום מוכן לחתימה</h2><p class="muted small" style="margin-top:-6px">הלקוח קורא וחותם מהקישור. לאחר החתימה ה-PDF נשמר במסמכי הלקוח ונשלח למשרד, לפתיחת העסקה מול בלנדר פיי.</p>' +
+    '<label class="f"><span>הקישור</span><textarea class="in" readonly id="linkText" dir="ltr" style="min-height:80px">' + esc(link) + '</textarea></label><div class="mail-prev">' + esc(msg) + '</div>' +
+    '<div class="wiz-nav" style="flex-wrap:wrap"><a class="btn primary big" href="https://wa.me/' + (d || '') + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">' + ICON.chat + ' שליחה בוואטסאפ</a><button class="btn big" data-a="copyLink">העתקת הקישור</button></div>' +
+    '<label class="f"><span>שליחה במייל</span><input class="in" id="payTo" type="email" dir="ltr" value="' + esc(k.lessee_email) + '"></label><div class="wiz-nav"><button class="btn big" data-a="ctPayMail">שליחה במייל</button><button class="btn big" data-a="close">סגירה</button></div>');
 }
 function ctLinkModal(k, link, ti) {
   var c = byId('Customers', k.customer_id) || {}, con = (of('Contacts', k.customer_id).filter(function (x) { return x.is_primary === 'כן'; })[0]) || {};
@@ -4847,6 +4866,7 @@ VIEWS.contracts = function () {
     '<label class="f" style="max-width:320px"><span>הנחה מותרת מתחת למחירון ללא אישור (%)</span><input class="in" type="number" min="0" max="100" step="0.5" name="max_disc" value="' + esc(A.maxDisc) + '"><small class="muted">הנחה גדולה יותר תגיע אליך לאישור לפני שהחוזה יוצא ללקוח.</small></label>' +
     '<label class="check"><input type="checkbox" name="rent_ok" value="1"' + (A.rentOk ? ' checked' : '') + '><span><b>נוסח חוזה השכירות אושר לשימוש</b><br><span class="muted small">עד הסימון אפשר להכין טיוטות, אבל לא לשלוח ללקוח.</span></span></label>' +
     '<label class="check"><input type="checkbox" name="purchase_ok" value="1"' + (A.purchaseOk ? ' checked' : '') + '><span><b>נוסח חוזה הרכישה אושר לשימוש</b><br><span class="muted small">עד הסימון אפשר להכין טיוטות, אבל לא לשלוח ללקוח.</span></span></label>' +
+    '<div class="cols"><label class="f"><span>בלנדר פיי: שם משפטי מלא</span><input class="in" name="blender_name" value="' + esc(String(A.blender || '').split(', ח.פ. ')[0]) + '"></label><label class="f"><span>בלנדר פיי: ח.פ.</span><input class="in" name="blender_id" inputmode="numeric" dir="ltr" value="' + esc(String(A.blender || '').split(', ח.פ. ')[1] || '') + '"></label></div><p class="muted small" style="margin-top:-6px">מופיע בנספח התשלום. ללא שני הפרטים לא ניתן לשלוח נספח ללקוח.</p>' +
     '<div id="ctSetErr"></div><button class="btn primary" type="submit">שמירה</button></form></details>';
   if (!A.rentOk || !A.purchaseOk) h += '<div class="note-box">' + (!A.rentOk && !A.purchaseOk ? 'נוסח שני החוזים ממתין לאישור' : !A.rentOk ? 'נוסח חוזה השכירות ממתין לאישור' : 'נוסח חוזה הרכישה ממתין לאישור') + '. אפשר להכין טיוטות, ושליחה ללקוח תיפתח אחרי שמנהל יסמן שהנוסח אושר.</div>';
   var pend = cnt('ממתין לאישור מנהל');
@@ -5236,6 +5256,25 @@ var ACT = {
     if (k && S.ctLinks && S.ctLinks[id] && k.link_active) return ctLinkModal(k, S.ctLinks[id]);
     busy(true, 'הקישור נוצר...');
     api('contractSend', { id: id }).then(function (r) { busy(false); ctAfter(r, S.cid); }).catch(function (e) { busy(false); toast(errText(e), true); });
+  },
+  /* סבב 72: נספח תשלום בנפרד */
+  ctPay: function (el) {
+    var id = el.dataset.id, k = ctFind(id), L = S.payLinks = S.payLinks || {};
+    if (!k) return;
+    if (L[id] && k.pay_active) return ctPayModal(k, L[id]);
+    var go = function () { busy(true, 'הקישור נוצר...'); api('contractPay', { id: id }).then(function (r) { busy(false); L[id] = r.link; S.ctAll = null; loadContracts(S.cid); ctPayModal(r.contract, r.link); }).catch(function (e) { busy(false); toast(errText(e), true); }); };
+    var old = k.signed_at && (Date.now() - new Date(String(k.signed_at).slice(0, 10))) / 864e5 > 30;
+    if (k.pay_active || old) return confirmBox({ title: k.pay_active ? 'קישור חדש לנספח התשלום' : 'החוזה נחתם לפני יותר מ-30 יום', text: k.pay_active ? 'הקישור שנשלח קודם יבוטל, ויש לשלוח ללקוח את הקישור החדש.' : 'הנספח מחלק את כל 60 החודשים מתחילת ההסכם. אם הלקוח כבר שילם חלק מהחודשים, המספרים בנספח לא יתאימו. להמשיך?', ok: 'המשך', onOk: go });
+    go();
+  },
+  ctPayMail: function () {
+    var c = S.payCur, to = $('payTo').value.trim();
+    busy(true, 'המייל נשלח...');
+    api('contractPay', { id: c.id, email: true, to: to }).then(function (r) { busy(false); S.payLinks[c.id] = r.link; loadContracts(S.cid); toast(r.mail === 'sent' ? 'נספח התשלום נשלח במייל. הקישור הקודם הוחלף בחדש.' : 'המייל לא נשלח (' + (r.mail === 'rest' ? 'שבת או חג' : 'שגיאה') + '). ניתן לשלוח את הקישור בוואטסאפ.', r.mail !== 'sent'); ctPayModal(r.contract, r.link); }).catch(function (e) { busy(false); toast(errText(e), true); });
+  },
+  ctPayX: function (el) {
+    var id = el.dataset.id;
+    confirmBox({ title: 'ביטול נספח התשלום', text: 'הקישור שנשלח ללקוח יבוטל. החוזה עצמו לא משתנה, וניתן לשלוח נספח חדש.', ok: 'ביטול הנספח', onOk: function () { closeModal(); busy(true); api('contractPay', { id: id, cancel: true }).then(function () { busy(false); toast('נספח התשלום בוטל.'); loadContracts(S.cid); }).catch(function (e) { busy(false); toast(errText(e), true); }); } });
   },
   ctManual: function (el) { var k = ctFind(el.dataset.id); if (k) docForm(k); },
   ctWaTpl: function (el) { var c = S.ctLinkCur; if (c) ctLinkModal(c.k, c.link, +el.dataset.v); },
@@ -5813,8 +5852,8 @@ document.addEventListener('submit', function (e) {
       toast(r.mail === 'sent' ? 'המייל נשלח ל-' + mto + '. הקובץ נשמר גם במסמכי הלקוח.' : 'המייל לא נשלח (' + (r.mail === 'rest' ? 'שבת או חג' : 'שגיאה') + '). ניתן להוריד את הקובץ ולשלוח באופן עצמאי.', r.mail !== 'sent');
     }).catch(function (x) { busy(false); mErr(errText(x)); });
   } else if (kind === 'ctSet') {
-    api('contractSettings', { max_disc: Number(form.elements.max_disc.value), rent_ok: form.elements.rent_ok.checked, purchase_ok: form.elements.purchase_ok.checked }).then(function (r) {
-      S.ctAll.maxDisc = r.maxDisc; S.ctAll.purchaseOk = r.purchaseOk; S.ctAll.rentOk = r.rentOk; if (S.ctMeta) { S.ctMeta.maxDisc = r.maxDisc; S.ctMeta.purchaseOk = r.purchaseOk; S.ctMeta.rentOk = r.rentOk; } S.ct = {}; toast('הגדרות החוזים נשמרו.'); renderKeepScroll();
+    api('contractSettings', { max_disc: Number(form.elements.max_disc.value), rent_ok: form.elements.rent_ok.checked, purchase_ok: form.elements.purchase_ok.checked, blender_name: form.elements.blender_name.value, blender_id: form.elements.blender_id.value }).then(function (r) {
+      S.ctAll.maxDisc = r.maxDisc; S.ctAll.purchaseOk = r.purchaseOk; S.ctAll.rentOk = r.rentOk; S.ctAll.blender = r.blender; if (S.ctMeta) { S.ctMeta.blender = r.blender; S.ctMeta.maxDisc = r.maxDisc; S.ctMeta.purchaseOk = r.purchaseOk; S.ctMeta.rentOk = r.rentOk; } S.ct = {}; toast('הגדרות החוזים נשמרו.'); renderKeepScroll();
     }).catch(function (x) { $('ctSetErr').innerHTML = '<div class="err-box">' + esc(errText(x)) + '</div>'; });
   } else if (kind === 'ctPick') {
     if (form.elements.mode.value === 'new') {

@@ -191,7 +191,7 @@ function fail(msg, title) { $('app').innerHTML = '<h1>' + esc(title || 'לא נ�
 function start() {
   if (!TOKEN) { fail('הקישור אינו תקין.'); return; }
   rpc('contractLoad', [TOKEN], function (r) {
-    if (r && r.error === 'signed') { fail(r.message, 'ההסכם כבר נחתם'); return; }
+    if (r && r.error === 'signed') { fail(r.message, /נספח/.test(r.message) ? 'הנספח כבר נחתם' : 'ההסכם כבר נחתם'); return; }
     if (!r || !r.ok) { fail((r && r.message) || 'הקישור אינו בתוקף.'); return; }
     C = r.contract; if (C.fill) renderFill(); else render();
   }, function () { fail('אין חיבור לאינטרנט. יש לנסות שנית בעוד מספר דקות.'); }, true);
@@ -219,7 +219,8 @@ function renderFill() {
 var CURTAIN = false; // סבב 66: נשמר כשהדף מצויר מחדש (עריכת פרטים)
 function render() {
   /* ה-HTML של ההסכם נבנה בשרת, וכל ערך בו עבר escape שם */
-  var h = '<h1>הסכם לחתימה</h1><p class="muted" style="margin-top:0">יש לקרוא את ההסכם ואת נספח א\' עד הסוף. החתימה בתחתית הדף.</p>' +
+  var P = C.kind === 'pay'; // סבב 72: נספח תשלום
+  var h = '<h1>' + (P ? 'נספח תשלום לחתימה' : 'הסכם לחתימה') + '</h1><p class="muted" style="margin-top:0">' + (P ? 'יש לקרוא את הנספח עד הסוף.' : 'יש לקרוא את ההסכם ואת נספח א\' עד הסוף.') + ' החתימה בתחתית הדף.</p>' +
     (C.can_edit ? '<button type="button" class="btn sm" id="editFill">עריכת הפרטים שמילאתי</button>' : '') +
     '<div class="doc">' + C.html.replace(/<table([^>]*)>/g, '<div class="tw"><table$1>').replace(/<\/table>/g, '</table></div>') + '</div>' +
     '<form id="sf" novalidate>' + (C.curtain ? '<div class="card"><h2>תוספת אפשרית</h2><label class="sw"><input type="checkbox" role="switch" name="curtain"' + (CURTAIN ? ' checked' : '') + '><span><b>וילון רצועות PVC לחדר הדחסנית או האשפה</b>' +
@@ -229,8 +230,8 @@ function render() {
     '<label class="f"><span>תפקיד בחברה</span><input class="in" name="role" autocomplete="organization-title" required></label>' +
     '<label class="f"><span>מספר תעודת זהות (רשות)</span><input class="in" name="id_number" inputmode="numeric" dir="ltr"></label>' +
     '<span class="lbl">חתימה (באצבע או בעכבר)</span><canvas class="sig" id="sigc"></canvas><button type="button" class="btn sm" id="sigClear">ניקוי החתימה</button>' +
-    '<label class="check" style="margin-top:14px"><input type="checkbox" name="agree"><span>קראתי את ההסכם ואת נספח א\', ואני מאשר/ת אותם ומוסמך/ת לחתום בשם השוכר.</span></label>' +
-    '<div id="err"></div><button type="submit" class="btn primary">חתימה על ההסכם</button>' +
+    '<label class="check" style="margin-top:14px"><input type="checkbox" name="agree"><span>' + (P ? 'קראתי את נספח התשלום, ואני מאשר/ת אותו' : 'קראתי את ההסכם ואת נספח א\', ואני מאשר/ת אותם') + ' ומוסמך/ת לחתום בשם השוכר.</span></label>' +
+    '<div id="err"></div><button type="submit" class="btn primary">' + (P ? 'חתימה על הנספח' : 'חתימה על ההסכם') + '</button>' +
     (C.lessee_email ? '<p class="muted small" style="margin:6px 0 0">בסיום יישלח עותק חתום לדוא"ל ' + esc(C.lessee_email) + '.</p>' : '') + '</div></form>';
   $('app').innerHTML = h;
   if ($('sf').elements.curtain) $('sf').elements.curtain.onchange = function () { CURTAIN = this.checked; };
@@ -273,11 +274,11 @@ document.addEventListener('submit', function (e) {
   if (name.length < 2) { showErr('יש להזין את שם החותם.'); return; }
   if (String(f.elements.role.value || '').replace(/^\s+|\s+$/g, '').length < 2) { showErr('יש להזין את תפקיד החותם בחברה.'); return; }
   if (!SIG.has) { showErr('יש לחתום בתיבת החתימה.'); return; }
-  if (!f.elements.agree.checked) { showErr('יש לסמן שקראת ואישרת את ההסכם.'); return; }
+  if (!f.elements.agree.checked) { showErr('יש לסמן שקראת ואישרת את ' + (C.kind === 'pay' ? 'הנספח.' : 'ההסכם.')); return; }
   $('progText').textContent = 'החתימה נשלחת...'; $('progress').className = 'progress';
   rpc('contractSign', [TOKEN, { name: name, role: f.elements.role.value, id_number: f.elements.id_number.value, agree: true, curtain: !!(f.elements.curtain && f.elements.curtain.checked), signature: SIG.c.toDataURL('image/png'), seen: C.seen }], function (r) {
     $('progress').className = 'progress hidden';
-    if (r && r.error === 'signed') { fail(r.message, 'ההסכם כבר נחתם'); return; }
+    if (r && r.error === 'signed') { fail(r.message, /נספח/.test(r.message) ? 'הנספח כבר נחתם' : 'ההסכם כבר נחתם'); return; }
     if (r && r.error === 'changed') {
       var chMsg = r.message;
       rpc('contractLoad', [TOKEN], function (n) {
@@ -287,7 +288,7 @@ document.addEventListener('submit', function (e) {
       return;
     }
     if (!r || !r.ok) { showErr((r && r.message) || 'החתימה לא נקלטה. יש לנסות שנית.'); return; }
-    $('app').innerHTML = '<h1>ההסכם נחתם</h1><div class="ok">תודה. ההסכם נחתם ונקלט.</div><p>' + (r.email ? 'עותק חתום נשלח לדוא"ל ' + esc(r.email) + '.' : 'לקבלת עותק חתום ניתן לפנות אלינו.') + '</p><p class="muted">אפשר לסגור את הדף.</p>';
+    $('app').innerHTML = (r.kind === 'pay' ? '<h1>הנספח נחתם</h1><div class="ok">תודה. נספח התשלום נחתם ונקלט.</div><p>' : '<h1>ההסכם נחתם</h1><div class="ok">תודה. ההסכם נחתם ונקלט.</div><p>') + (r.email ? 'עותק חתום נשלח לדוא"ל ' + esc(r.email) + '.' : 'לקבלת עותק חתום ניתן לפנות אלינו.') + '</p><p class="muted">אפשר לסגור את הדף.</p>';
     window.scrollTo(0, 0);
   }, function () { $('progress').className = 'progress hidden'; showErr('אין חיבור לאינטרנט. יש ללחוץ שנית על "חתימה על ההסכם".'); }, false);
 });

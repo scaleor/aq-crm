@@ -1478,7 +1478,7 @@ function busy(on, text) { $('busyText').textContent = text || 'השמירה מת
 /* כל קריאה לשרת: POST אחד ל-Apps Script עם text/plain (בקשה פשוטה, בלי preflight), בלי עוגיות.
    קריאות שרק קוראות נתונים מקבלות ניסיון חוזר אחד בשגיאת רשת. כתיבה לא נשלחת פעמיים. */
 /* מספר הגרסה של הדף. עולה בכל פריסה, יחד עם APP_VERSION ב-Code.gs. שרת חדש יותר מציג באנר רענון. */
-var APP_VERSION = 53;
+var APP_VERSION = 54;
 function versionCheck(v) {
   if (!v || Number(v) <= APP_VERSION || $('vbanner').innerHTML) return;
   $('vbanner').innerHTML = '<div class="vbanner" role="status">קיימת גרסה חדשה של המערכת. יש לרענן כדי להמשיך לעבוד עם הגרסה העדכנית. <button class="btn sm dark" data-a="hardReload">רענון</button></div>';
@@ -2981,7 +2981,7 @@ TAB_VIEWS.money = function (c) {
   if (!ag.length) h += '<div class="card soft muted">לא נרשמו מחירים או תנאים.</div>';
   ag.forEach(function (g) {
     h += '<div class="card"><div class="line"><h3>' + esc(g.item_or_arrangement) + '</h3>' + chip(g.data_quality) + '</div>' +
-      kvHtml('Agreements', g, ['qty', 'unit_price', 'period_amount', 'currency', 'price_basis', 'cycle', 'period_text', 'payment_method', 'signed_document', 'terms_note']) +
+      kvHtml('Agreements', g, ['qty', 'unit_price', 'discount_pct', 'net_unit_price', 'period_amount', 'currency', 'price_basis', 'cycle', 'period_text', 'payment_method', 'signed_document', 'terms_note']) +
       (g.source_full_note ? '<details class="more"><summary>ההערה המלאה במקור</summary><div class="pre small">' + esc(g.source_full_note) + '</div></details>' : '') +
       '<div class="row end">' + editBtn('Agreements', g.id) + '</div></div>';
   });
@@ -3077,7 +3077,7 @@ var FORMS = {
   Service: { main: ['asset_id', 'service_type', 'description', 'due_date', 'status', 'owner'], more: ['opened_date', 'closed_date', 'part_product_id', 'part_qty', 'data_quality', 'notes'] },
   Tasks: { main: ['title', 'due_date', 'status', 'owner'], more: ['data_quality', 'notes'] },
   Notes: { main: ['note_date_text', 'content'], more: ['data_quality', 'check_note', 'source_ref'] },
-  Agreements: { main: ['item_or_arrangement', 'qty', 'unit_price', 'period_amount', 'cycle', 'price_basis', 'payment_method'],
+  Agreements: { main: ['item_or_arrangement', 'qty', 'unit_price', 'discount_pct', 'net_unit_price', 'period_amount', 'cycle', 'price_basis', 'payment_method'],
     more: ['currency', 'site_id', 'period_text', 'start_date', 'end_date', 'signed_document', 'terms_note', 'data_quality', 'source_ref', 'source_full_note'] },
   Payments: { main: ['for_what', 'amount', 'received_date', 'payment_method', 'verification_status'], more: ['currency', 'reference', 'data_quality', 'notes'] },
   ServicePrep: { main: ['parts_json', 'parts_source', 'parts_status', 'supplier', 'order_date', 'coordination', 'scheduled_date', 'status'], more: ['due_date', 'notes'] }
@@ -3163,10 +3163,33 @@ function openForm(ent, rec, defaults, opts) {
     '<form data-form="save" autocomplete="off" data-ent="' + ent + '" data-id="' + esc(rec.id || '') + '" data-base="' + esc(rec.updated_at || '') + '" data-cid="' + esc(cid || '') + '"' + (opts.quick ? ' data-quick="1"' : '') + '>' +
     '<div class="cols">' + main.map(function (k) { return fieldHtml(ent, k, vals, cid); }).join('') + '</div>' +
     (more.length ? '<details class="more"><summary>פרטים נוספים</summary><div class="cols">' + more.map(function (k) { return fieldHtml(ent, k, vals, cid); }).join('') + '</div></details>' : '') +
+    (ent === 'Agreements' ? '<div id="agCalc" class="note-box small" aria-live="polite" hidden></div>' : '') +
     '<div id="formErr"></div><div class="wiz-nav"><button class="btn primary big" type="submit">שמירה</button><button class="btn big" type="button" data-a="' + (opts.quick ? 'quickCancel' : 'close') + '">ביטול</button><span class="dirtynote" hidden>יש שינויים שלא נשמרו</span></div></form>';
   /* סבב 49: טופס עריכה נפתח כמגירה בצד (במחשב), והדף נשאר גלוי מאחור */
   openModal(h, 'drawer');
+  if (ent === 'Agreements') agCalc('');
 }
+/* סבב 70: [חיים, דרך רואי] אחוז הנחה עם חישוב אוטומטי בעריכת מחירים ותנאים.
+   מחיר בפועל = מחיר ליחידה פחות ההנחה. סכום לתקופה = כמות כפול מחיר בפועל.
+   שינוי של המחיר בפועל או של הסכום מחשב את אחוז ההנחה לאחור. שורה בלי מחיר ליחידה (מהקובץ הישן) לא מחושבת. */
+function agCalc(src) {
+  var f = document.querySelector('#modal form[data-ent="Agreements"]'); if (!f) return;
+  var e = f.elements, box = $('agCalc');
+  if (!e.unit_price || !e.discount_pct || !e.net_unit_price || !e.period_amount || !e.qty) return;
+  var num = function (n) { var v = String(e[n].value).replace(/[,\s₪%]/g, ''); return v === '' || isNaN(v) ? null : Number(v); };
+  var r2 = function (n) { return Math.round(n * 100) / 100; }, set = function (n, v) { e[n].value = v === null ? '' : String(r2(v)); };
+  var qty = num('qty'), unit = num('unit_price'), disc = num('discount_pct'), net = num('net_unit_price'), q = qty === null ? 1 : qty;
+  if (unit !== null && unit > 0) {
+    if (src === 'unit_price' || src === 'discount_pct') { net = r2(unit * (1 - (disc || 0) / 100)); set('net_unit_price', net); set('period_amount', q * net); }
+    else if (src === 'qty') { if (net === null) { net = r2(unit * (1 - (disc || 0) / 100)); set('net_unit_price', net); } set('period_amount', q * net); }
+    else if (src === 'net_unit_price' && net !== null) { set('discount_pct', net < unit ? (1 - net / unit) * 100 : null); set('period_amount', q * net); }
+    else if (src === 'period_amount' && num('period_amount') !== null && q > 0) { net = num('period_amount') / q; set('net_unit_price', net); set('discount_pct', net < unit ? (1 - net / unit) * 100 : null); }
+  }
+  var d = num('discount_pct'), n2 = num('net_unit_price'), tot = num('period_amount'), bad = d !== null && (d < 0 || d > 100);
+  box.hidden = !(unit > 0 && n2 !== null && tot !== null);
+  box.textContent = bad ? 'ההנחה צריכה להיות בין 0 ל-100 אחוז.' : ctMoney(unit || 0) + ' ₪' + (d ? ' פחות ' + d + '% הנחה = ' + ctMoney(n2 || 0) + ' ₪ ליחידה' : ' ליחידה') + '. כפול ' + q + ' = ' + ctMoney(tot || 0) + ' ₪' + (e.cycle && e.cycle.value === 'חודשי' ? ' לחודש' : '');
+}
+document.addEventListener('input', function (ev) { var t = ev.target; if (t && t.form && t.form.dataset && t.form.dataset.ent === 'Agreements' && t.form.dataset.form === 'save') agCalc(t.name); });
 function reopenPending(newId) {
   var pf = S.pendingForm;
   S.pendingForm = null;

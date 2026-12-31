@@ -1280,6 +1280,18 @@ details.isub li{padding:6px 10px;border-radius:10px;background:var(--teal-soft);
 .roles64{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 12px}
 .roles64 button{min-height:36px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:4px 12px;font-size:14px;cursor:pointer}
 .roles64 button.on{border-color:#16a3b0;background:var(--teal-soft);font-weight:600}
+#ctnews{position:fixed;inset:0;z-index:95;background:rgba(11,29,48,.6);display:grid;place-items:center;padding:16px}
+.cnb{position:relative;background:#fff;border-radius:22px;width:min(480px,100%);max-height:92vh;display:flex;flex-direction:column;align-items:center;padding:34px 26px 24px;text-align:center;overflow:hidden;box-shadow:0 24px 70px rgba(11,29,48,.35)}
+.cnc{position:absolute;inset:0 0 auto;height:190px;pointer-events:none}.cnc i{position:absolute;width:9px;height:14px;border-radius:2px;opacity:.75;animation:cnf .7s ease-out both}
+@keyframes cnf{from{opacity:0;translate:0 -40px}}
+.cnr{position:relative;width:104px;height:104px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:50px;font-weight:800;line-height:1;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(90deg,#0b7fc4,#16a3b0,#2ccf96) border-box;border:7px solid transparent}
+.cnb h2{position:relative;font-size:28px;margin:16px 0 2px}.cns{position:relative;margin:0;font-size:18px;font-weight:600;color:#0b6b5c}
+.cnl{width:100%;overflow:auto;margin:18px 0;display:grid;gap:8px}.cnl button{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;width:100%;min-height:50px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:#f6f8fb;font:inherit;color:var(--ink);cursor:pointer;text-align:right}.cnl span{font-size:14px;color:var(--muted)}
+.cnb>.btn{width:100%}
+@media (prefers-reduced-motion:reduce){.cnc i{animation:none}}
+/* סבב 69: בצפייה בלבד, כפתורי הפעולה לא מוצגים (השרת חוסם אותם בכל מקרה) */
+body.vonly [data-a="arcSet"],body.vonly [data-a="ctApprove"],body.vonly [data-a="ctCancel"],body.vonly [data-a="ctEdit"],body.vonly [data-a="ctManual"],body.vonly [data-a="ctNew"],body.vonly [data-a="ctNewAny"],body.vonly [data-a="ctPick"],body.vonly [data-a="ctSample"],body.vonly [data-a="ctSend"],body.vonly [data-a="ctShare"],body.vonly [data-a="delStart"],body.vonly [data-a="noteDel"],body.vonly [data-a="selfDoneOpen"],body.vonly [data-a="selfShipOpen"],body.vonly [data-a="sendDocs"],body.vonly [data-a="trialEdit"],body.vonly [data-a="bulkNew"],body.vonly [data-a="bulk"],body.vonly [data-a="bulkOpen"],body.vonly [data-a="docRemove"],body.vonly [data-a="jobReport"],body.vonly [data-a="newJob"],body.vonly [data-a="portalSend"],body.vonly [data-a="prepJob"],body.vonly [data-a="roBulk"],body.vonly [data-a="techEdit"],body.vonly [data-a="jobAssign"],body.vonly [data-a="jobCancel"],body.vonly [data-a="jobLink"],body.vonly [data-a="jobNext"],body.vonly [data-a="jobOffice"],body.vonly [data-a="jobUnlink"],body.vonly [data-a="dismiss"],body.vonly [data-a="scanOpen"]{display:none!important}
+body.vonly [data-a="affToggle"]{pointer-events:none}
 </style>
 </head>
 <body>
@@ -1466,7 +1478,7 @@ function busy(on, text) { $('busyText').textContent = text || 'השמירה מת
 /* כל קריאה לשרת: POST אחד ל-Apps Script עם text/plain (בקשה פשוטה, בלי preflight), בלי עוגיות.
    קריאות שרק קוראות נתונים מקבלות ניסיון חוזר אחד בשגיאת רשת. כתיבה לא נשלחת פעמיים. */
 /* מספר הגרסה של הדף. עולה בכל פריסה, יחד עם APP_VERSION ב-Code.gs. שרת חדש יותר מציג באנר רענון. */
-var APP_VERSION = 52;
+var APP_VERSION = 53;
 function versionCheck(v) {
   if (!v || Number(v) <= APP_VERSION || $('vbanner').innerHTML) return;
   $('vbanner').innerHTML = '<div class="vbanner" role="status">קיימת גרסה חדשה של המערכת. יש לרענן כדי להמשיך לעבוד עם הגרסה העדכנית. <button class="btn sm dark" data-a="hardReload">רענון</button></div>';
@@ -1502,7 +1514,8 @@ function gs(fn) {
   var read = fn === 'authConfig' || fn === 'inviteLoad' || fn === 'resetLoad' || (fn === 'api' && READ_ACTIONS.indexOf(args[1]) >= 0 && args[1] !== 'logout');
   return call(fn, args, { retry: read, timeout: fn === 'api' && args[1] === 'exportAll' ? 90000 : 45000 });
 }
-var READ_ACTIONS = ['boot', 'customer', 'drill', 'history', 'listUsers', 'activeUsers', 'getDocFile', 'exportAll', 'changes', 'ping', 'logout', 'drafts', 'draftLoad', 'geocode', 'draftSave', 'draftDelete'];
+var VIEW_WRITE = ['save', 'createCustomer', 'createJob', 'createJobs', 'newJobLink', 'cancelJob', 'cancelJobLink', 'contractSave', 'contractSend', 'contractCancel', 'contractApprove', 'contractSample', 'contractSettings', 'sendDocs', 'archive', 'deleteRequest', 'docUploadStart', 'techPortal', 'siteFormCreate', 'jobAssign', 'jobOfficeOpen', 'convertCustomer'];
+var READ_ACTIONS = ['ctSeen', 'boot', 'customer', 'drill', 'history', 'listUsers', 'activeUsers', 'getDocFile', 'exportAll', 'changes', 'ping', 'logout', 'drafts', 'draftLoad', 'geocode', 'draftSave', 'draftDelete'];
 /* ---------- זכור אותי: טוקן ארוך טווח במכשיר הזה, רק אם סומן בכניסה ---------- */
 function remGet() { try { var r = JSON.parse(load('aq_rem') || 'null'); return r && /^[a-f0-9]{64}$/.test(r.t) ? r : null; } catch (e) { return null; } }
 function remSet(tok, id) { store('aq_rem', tok ? JSON.stringify({ t: tok, id: id || '' }) : null); }
@@ -1520,7 +1533,10 @@ function resumeSession() {
   }, function (e) { RESUMING = null; throw e; });
   return RESUMING;
 }
+var VIEW_OK = ['ctSeen', 'deviceRevoke', 'changePassword', 'refreshPreps', 'contracts', 'jobsBoard', 'devices'];
 function api(action, data, noResume) {
+  /* סבב 69: צפייה בלבד. השרת חוסם בכל מקרה, כאן רק הודעה ברורה */
+  if (S.perm && S.perm.view && VIEW_WRITE.indexOf(action) >= 0) return Promise.reject({ error: 'perm', message: 'ההרשאה שלך היא צפייה בלבד.' });
   return gs('api', S.token, action, data || {}).then(function (r) {
     if (r && !r.ok && r.error === 'auth' && !noResume && remGet()) {
       return resumeSession().then(function () { return api(action, data, true); }, function (e) {
@@ -1648,7 +1664,31 @@ function bootApply(r, quiet, first) {
   if (S.view === 'customer' && S.cid && S.loaded[S.cid] !== S.ver) loadCustomer(S.cid, true).catch(function () {});
   if (quiet) safeRender(); else { render(); hRecord(true); }
   if (first) { hRecord(true); setTimeout(prefetchStart, 400); }
+  ctNewsShow(r.ctNews);
 }
+
+/* ======================= סבב 69: חוזים חדשים שנחתמו =======================
+   [רואי] "רק לחוזים חדשים שעוד לא ראה מהפעם האחרונה שהוא נכנס". מוצג פעם אחת לכל משתמש, ונסגר לתמיד בסגירה. */
+function ctNewsShow(list) {
+  document.body.classList.toggle('vonly', !!(S.perm && S.perm.view));
+  list = (list || []).filter(function (x) { return !(S.ctSeenAt && x.at <= S.ctSeenAt); });
+  if (!list.length || !S.me || S.me.mustChange || $('ctnews') || modalOpen() || $('guard').innerHTML || S.view === 'wizard') return;
+  var one = list.length === 1, mon = list.reduce(function (n, x) { return n + x.monthly; }, 0), buy = list.reduce(function (n, x) { return n + x.buy; }, 0);
+  var dots = ''; for (var i = 0; i < 26; i++) dots += '<i style="left:' + (i * 37 % 100) + '%;top:' + (i * 53 % 88) + '%;background:' + ['#0b7fc4', '#16a3b0', '#2ccf96', '#ffce5c'][i % 4] + ';transform:rotate(' + (i * 41 % 180) + 'deg);animation-delay:' + (i % 7) * 60 + 'ms"></i>';
+  var d = document.createElement('div'); d.id = 'ctnews'; d.dataset.at = list[0].at;
+  d.innerHTML = '<div class="cnb" role="dialog" aria-modal="true" aria-labelledby="cnt"><div class="cnc" aria-hidden="true">' + dots + '</div><div class="cnr">' + list.length + '</div>' +
+    '<h2 id="cnt">' + (one ? 'נחתם חוזה חדש!' : 'נחתמו ' + list.length + ' חוזים חדשים!') + '</h2><p class="cns">' + [mon ? ctMoney(mon) + ' ₪ לחודש + מע"מ' : '', buy ? ctMoney(buy) + ' ₪ ברכישה + מע"מ' : ''].filter(Boolean).join(' · ') + '</p>' +
+    '<div class="cnl">' + list.slice(0, 30).map(function (x) { return '<button type="button" data-a="ctNewsGo" data-id="' + esc(x.cid) + '"><b>' + esc(x.name) + '</b><span>' + (x.units === 1 ? 'מכשיר אחד' : x.units + ' מכשירים') + ' · נחתם ' + esc(fmtDate(x.signed)) + '</span></button>'; }).join('') + (list.length > 30 ? '<p class="muted small">ועוד ' + (list.length - 30) + '</p>' : '') + '</div>' +
+    '<button type="button" class="btn primary big" data-a="ctNewsOk">מעולה, ראיתי</button></div>';
+  document.body.appendChild(d);
+  var b = d.querySelector('[data-a="ctNewsOk"]'); if (b) b.focus();
+}
+function ctNewsClose() {
+  var d = $('ctnews'); if (!d) return;
+  S.ctSeenAt = d.dataset.at; d.parentNode.removeChild(d);
+  api('ctSeen', { at: S.ctSeenAt }).catch(function () {});
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('ctnews')) { e.preventDefault(); e.stopImmediatePropagation(); ctNewsClose(); } }, true);
 function bootFail(e, quiet) {
   busy(false);
   setStale(false);
@@ -2128,6 +2168,8 @@ VIEWS.guide = function () {
       ['חתימת הלקוח', 'הלקוח מקבל קישור אישי בוואטסאפ או בדוא"ל, קורא את החוזה, חותם בחתימה דיגיטלית ומקבל עותק חתום. המשרד מקבל את המסמך החתום להמשך טיפול.'],
       ['מה אינו כלול בהרשאה', 'מחירים ותשלומים, עבודות טכנאים, משימות ולקוחות שלא הוקצו לך.']
     ]);
+  } else if (P.view && role !== 'צפייה') {
+    h += sec('הרשאת ' + role, [['היקף הגישה', ROLE_DESC[role] || ''], ['שינוי נתונים', 'לשינוי נתונים יש לפנות למשרד או למנהל המערכת.']]);
   } else if (role === 'צפייה') {
     h += sec('הרשאת צפייה', [
       ['היקף הגישה', 'צפייה בכל נתוני הלקוחות, הסניפים, המכשירים, השירות והמשימות, ללא אפשרות לבצע שינויים.'],
@@ -4729,11 +4771,12 @@ function ctPickForm() {
 
 /* סבב 21: מה כל סוכן רואה. המנהל בוחר שייכות, שלבים, ולקוחות שהסוכן האחראי עליהם */
 var AGENT_AFF_L = [['argaman', 'ארגמן'], ['gilad', 'גלעד טל'], ['aq', 'A-Q בלבד'], ['all', 'כל השייכויות']];
+function isAgentRole(r) { return r === 'סוכן' || r === 'צפייה ברמת סוכן'; }
 function agentScopeHtml(u) {
   var sc = null; try { sc = JSON.parse(u.agent_scope || 'null'); } catch (e) {}
   sc = sc || { aff: ['argaman'], st: ['ניסיון'], own: false };
   var cb = function (name, v, label, on) { return '<label class="check" style="margin:0 12px 6px 0;display:inline-flex"><input type="checkbox" name="' + name + '" value="' + esc(v) + '"' + (on ? ' checked' : '') + '><span>' + esc(label) + '</span></label>'; };
-  return '<div class="agent-scope note-box' + (u.role === 'סוכן' ? '' : ' hidden') + '" style="margin:6px 0 10px"><b>מה הסוכן רואה</b>' +
+  return '<div class="agent-scope note-box' + (isAgentRole(u.role) ? '' : ' hidden') + '" style="margin:6px 0 10px"><b>מה הסוכן רואה</b>' +
     '<div class="small" style="margin:6px 0 2px">שייכות</div><div>' + AGENT_AFF_L.map(function (a) { return cb('sc_aff', a[0], a[1], sc.aff.indexOf(a[0]) >= 0); }).join('') + '</div>' +
     '<div class="small" style="margin:6px 0 2px">שלב הלקוח (בלי סימון: כל השלבים)</div><div>' + (S.lists.customer_status || []).map(function (st) { return cb('sc_st', st, st, sc.st.indexOf(st) >= 0); }).join('') + '</div>' +
     '<div>' + cb('sc_own', '1', 'וגם לקוחות שהוא האחראי עליהם', !!sc.own) + '</div></div>';
@@ -4743,7 +4786,10 @@ var ROLE_DESC = {
   'משרד': 'עדכון כל הנתונים, כולל מחירים ותשלומים. ללא ניהול משתמשים.',
   'עובד': 'עדכון לקוחות, סניפים, מכשירים, שירות ומשימות, ושליחת עבודות לטכנאי. ללא צפייה במחירים ובתשלומים.',
   'סוכן': 'רואה רק את הלקוחות שהמנהל בוחר לו, למשל לקוחות בניסיון של ארגמן (פרטים, סניפים, אנשי קשר ומכשירים), ויוצר ושולח להם חוזים. מחיר מתחת למחירון עובר לאישור מנהל. בלי גישה לשאר המערכת.',
-  'צפייה': 'צפייה בלבד, ללא אפשרות עדכון וללא צפייה במחירים ובתשלומים.'
+  'צפייה': 'צפייה בסיסית: לקוחות, מכשירים ושירות. ללא עדכון, ללא מחירים, חוזים ועבודות.',
+  'צפייה ברמת מנהל': 'רואה מה שמנהל רואה: מחירים, תשלומים, חוזים, עבודות והודעה על חוזה חדש. לא יכול לשנות דבר, וללא ניהול משתמשים, הגדרות וייצוא.',
+  'צפייה ברמת עובד': 'רואה מה שעובד רואה: לקוחות, מכשירים, שירות, עבודות וחוזים. לא יכול לשנות דבר, וללא לשונית המחירים והתשלומים.',
+  'צפייה ברמת סוכן': 'רואה רק את הלקוחות שהמנהל בוחר לו, ואת החוזים שלהם. לא יכול לשנות, ליצור או לשלוח דבר.'
 };
 function isSuperMe() { return !!(S.me && S.me.super_admin); }
 function roleChoice(name, roles, val) {
@@ -5194,6 +5240,8 @@ var ACT = {
   checkAll: function () { S.f = { status: '', owner: '', dq: 'דורש בדיקה' }; S.q = ''; go('customers'); },
   tab: function (el) { S.tab = el.dataset.t; if (S.tab === 'history') S.hist = null; renderKeepScroll(); hRecord(); },
   close: function () { leaveModal(); },
+  ctNewsOk: function () { ctNewsClose(); },
+  ctNewsGo: function (el) { ctNewsClose(); openCustomer(el.dataset.id, 'docs'); },
   edit: function (el) { openForm(el.dataset.ent, byId(el.dataset.ent, el.dataset.id)); },
   /* טעינת הנתונים העדכניים לטופס: מביאים את הלקוח מהשרת ופותחים את הטופס מחדש */
   reopen: function (el) {
@@ -5555,7 +5603,7 @@ document.addEventListener('change', function (e) {
   if (el.dataset.i === 'bulkSite') el.closest('.brow').querySelector('.b-assets').textContent = bulkAssetsNote(el.value);
   if (el.dataset.part) partsSync(el.closest('.parts'));
   if (el.dataset.i === 'affSince' && S.perm.aff) { var dd = {}; dd[el.dataset.k] = el.value; if (el.value) saveAff(S.cid, dd); }
-  if (el.dataset.i === 'roleSel') { var d = el.parentNode.querySelector('.role-desc'); if (d) d.textContent = ROLE_DESC[el.value] || ''; var sb = el.form && el.form.querySelector('.agent-scope'); if (sb) sb.classList.toggle('hidden', el.value !== 'סוכן'); }
+  if (el.dataset.i === 'roleSel') { var d = el.parentNode.querySelector('.role-desc'); if (d) d.textContent = ROLE_DESC[el.value] || ''; var sb = el.form && el.form.querySelector('.agent-scope'); if (sb) sb.classList.toggle('hidden', !isAgentRole(el.value)); }
   if (el.dataset.wa !== undefined && (el.dataset.k === 'ownership_model' || el.name === 'product_id' || el.name === 'qty')) { wizCollect(); renderKeepScroll(); }
   var af = el.closest && el.closest('form[data-form="save"][data-ent="Assets"]');
   if (af && ['product_id', 'ownership_model', 'site_id'].indexOf(el.name) >= 0) tierHint(af);
@@ -5845,7 +5893,7 @@ document.addEventListener('submit', function (e) {
       busy(true);
       var upd = { id: uid, role: u.role, status: u.status, confirm_admin: confirmAdmin };
       if (form.querySelector('[name="super_admin"]')) upd.super_admin = (u.super_admin || []).length > 0;
-      if (u.role === 'סוכן') upd.agent_scope = { aff: u.sc_aff || [], st: u.sc_st || [], own: (u.sc_own || []).length > 0 };
+      if (isAgentRole(u.role)) upd.agent_scope = { aff: u.sc_aff || [], st: u.sc_st || [], own: (u.sc_own || []).length > 0 };
       api('updateUser', upd).then(function (r) {
         busy(false);
         S.users = S.users.map(function (x) { return x.id === r.user.id ? r.user : x; });
@@ -7583,6 +7631,7 @@ function mobAfter() {
 var RENDER31 = render;
 render = function () { RENDER31(); mobAfter(); };
 function fabItems() {
+  if (S.perm && S.perm.view) return [];
   if (['home', 'customers', 'customer', 'contracts', 'list'].indexOf(S.view) < 0) return [];
   var out = [];
   if (S.view === 'customer' && S.cid && byId('Customers', S.cid)) {
@@ -7782,7 +7831,7 @@ window.addEventListener('resize', function () {
 });
 /* "חדש": אותם פריטים כמו ה-"+" בטלפון */
 function dnewItems() {
-  if (!S.me || !S.perm) return [];
+  if (!S.me || !S.perm || S.perm.view) return [];
   if (S.view === 'customer' && S.cid && byId('Customers', S.cid)) { var it = fabItems(); if (it.length) return it; }
   var out = [];
   if (canEdit('Customers') && !S.perm.agent) out.push(['newCust', 'לקוח חדש', 'קבוע או ניסיון', MICON.person]);
